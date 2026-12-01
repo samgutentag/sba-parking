@@ -470,7 +470,6 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 }
 
 /* Flights page header: status line plus the hop over to parking. */
-.head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .park-btn {
   display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; text-decoration: none;
   color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
@@ -576,11 +575,14 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .map-home circle { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
 .map-home text { fill: var(--ink); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .map-plane text { font-size: 18px; }
+/* Flights page: the board header carries "Checked N min ago" on its right. */
+.fb-checked { margin: 0 0 0 auto; align-self: center; color: var(--ink-2); font-size: 13px; text-align: right; }
+/* The parking link: top right of the page on wide screens, a full-width bar between the map
+   and the board on phones. */
+.park-btn-wide { display: none; }
 @media (max-width: 560px) {
-  /* Flights page: status and the parking button share one row under the title. */
-  .head-right { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
-  .head-right .source-line { display: block; text-align: left; font-size: 13px; }
-  .park-btn { flex: none; font-size: 13px; padding: 5px 10px; }
+  .park-btn-head { display: none; }
+  .park-btn-wide { display: flex; justify-content: center; width: 100%; margin: 0 0 18px; padding: 10px 12px; border-radius: 12px; }
 }
 .fb-days { font-size: 13px; }
 .sky-head-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

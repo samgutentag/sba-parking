@@ -4,7 +4,12 @@
 
 const TIME_ZONE = 'America/Los_Angeles'
 const REFRESH_MS = 60_000
-const sourceLines = [document.getElementById('source-line')]
+// "Checked N min ago" sits at the right of the flight board's header.
+const sourceLine = document.createElement('p')
+sourceLine.className = 'fb-checked'
+sourceLine.setAttribute('aria-live', 'polite')
+sourceLine.textContent = 'Loading…'
+const sourceLines = [sourceLine]
 
 async function getJson(url) {
   const res = await fetch(url, { cache: 'no-store' })
@@ -39,6 +44,7 @@ const board = FlightBoard.mount(document.getElementById('flights-board'), {
   onData: (data) => renderSource(data.poller),
   onRender: (view) => sky.update(view),
 })
+document.querySelector('#flights-board .card-head')?.append(sourceLine)
 
 setInterval(() => {
   if (document.visibilityState === 'visible') board.refresh()
