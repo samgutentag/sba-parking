@@ -485,14 +485,14 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .tl-axis { stroke: var(--axis); stroke-width: 1.5; }
 .tl-ticks line { stroke: var(--axis); }
 .tl-ticks text { fill: var(--muted); font-size: 11px; }
-.tl-slope { stroke-width: 1; opacity: 0.32; }
+.tl-slope { fill: none; stroke-width: 1.25; opacity: 0.35; }
 .tl-slope.tl-arrival { stroke: var(--flight-arrival); }
 .tl-slope.tl-departure { stroke: var(--flight-departure); }
 .tl-slip { stroke: var(--status-good); stroke-width: 3; stroke-linecap: round; opacity: 0.7; }
 .tl-slip.is-late { stroke: var(--status-serious); }
 .tl-now line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
 .tl-now text { fill: var(--ink-2); font-size: 11px; font-weight: 600; }
-.tl-plane { cursor: pointer; transition: transform 1.2s ease; }
+.tl-plane { cursor: pointer; }
 .tl-plane text { font-size: 17px; }
 .tl-hit { fill: transparent; }
 .tl-plane[data-state="waiting"], .tl-plane[data-state="gone"] { opacity: 0.35; }
@@ -503,7 +503,6 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 @keyframes tl-bob-air { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(1.5px, -3px); } }
 @media (prefers-reduced-motion: reduce) {
   .tl-bob, .tl-plane[data-state="air"] .tl-bob { animation: none; }
-  .tl-plane { transition: none; }
 }
 .tl-callout {
   position: absolute; z-index: 2; pointer-events: none; min-width: 160px; max-width: 240px;
@@ -515,3 +514,38 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .tl-callout-status.is-delayed { color: var(--status-serious); }
 .tl-callout-status.is-canceled { color: var(--status-critical); }
 .tl-callout-miles { color: var(--muted); font-size: 12px; }
+
+/* Scrubber under the timeline: play, a time-of-day slider, the time it's set to, and Live. */
+.tl-scrub { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+.tl-play, .tl-live {
+  font: inherit; font-size: 13px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; cursor: pointer; flex: none;
+}
+.tl-play { width: 40px; padding: 5px 0; text-align: center; }
+.tl-play:hover, .tl-live:hover:not(:disabled) { background: var(--wash); }
+.tl-live[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.tl-live:disabled:not([aria-pressed="true"]) { opacity: 0.5; cursor: default; }
+.tl-play:focus-visible, .tl-live:focus-visible, .tl-range:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.tl-clock { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink-2); min-width: 64px; text-align: right; }
+.tl-range {
+  flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+}
+.tl-range::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--flight-departure) var(--fill, 0%), var(--grid) var(--fill, 0%));
+}
+.tl-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--grid); }
+.tl-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--flight-departure); }
+.tl-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--flight-departure); box-shadow: var(--shadow);
+}
+.tl-range::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 2px solid var(--flight-departure);
+}
+@media (max-width: 560px) {
+  /* Phones: the slider gets its own full-width row, controls below it. */
+  .tl-scrub { flex-wrap: wrap; }
+  .tl-range { flex-basis: 100%; order: -1; }
+  .tl-clock { flex: 1; text-align: left; }
+}
