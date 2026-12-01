@@ -90,3 +90,20 @@ test('unknown URL values are kept but match nothing; bad dir values are dropped'
   assert.equal(f.dirs, null)
   assert.deepEqual(FF.applyFilters(ALL, f), [])
 })
+
+test('status search uses the status the board shows, British spelling too', () => {
+  const canceled = flight('Southwest', 'WN', '3809', 'Las Vegas', 'LAS', 'departure', 'Canceled')
+  const gone = { ...flight('United', 'UA', '5740', 'San Francisco', 'SFO', 'arrival', 'On time'), stale: true }
+  const rows = [...ALL, canceled, gone]
+  assert.deepEqual(rows.filter((f) => FF.matchesQuery(f, 'cancelled')), [canceled])
+  assert.deepEqual(rows.filter((f) => FF.matchesQuery(f, 'landed')), [gone])
+  assert.equal(FF.displayStatus(gone), 'Landed')
+})
+
+test('status filter round-trips through the URL', () => {
+  const f = { ...FF.emptyFilters(), statuses: new Set(['Delayed']) }
+  assert.deepEqual(FF.applyFilters(ALL, f), [AA9])
+  const s = FF.serializeFilterParams(f, '')
+  assert.equal(s, '?status=Delayed')
+  assert.deepEqual([...FF.parseFilterParams(s).statuses], ['Delayed'])
+})

@@ -31,6 +31,8 @@
     sea: ['seattle'],
     sw: ['southwest', 'wn'],
     swa: ['southwest'],
+    cancelled: ['canceled'],
+    cancel: ['canceled'],
   }
 
   function normalize(s) {
@@ -82,7 +84,7 @@
     const num = normalize(f.flightNumber)
     const airline = normalize(f.airline)
     const city = normalize(f.city)
-    const fields = [airline, code, icao, num, code + num, icao && icao + num, city, normalize(cityCodeOf(f)), normalize(f.status)]
+    const fields = [airline, code, icao, num, code + num, icao && icao + num, city, normalize(cityCodeOf(f)), normalize(displayStatus(f))]
       .filter(Boolean)
     // Words for typo matching: each word of the airline and city names, plus the full names.
     const words = new Set([airline, city])
@@ -140,13 +142,28 @@
     return f.type === 'arrival' ? 'A' : 'D'
   }
 
+  // The status the board shows. A flight the airport has finished with shows its outcome: the
+  // board's own Arrived/Departed/Canceled when it posted one, or Landed/Departed when the board
+  // dropped it past its expected time (`stale`, which is how most flights end).
+  function displayStatus(f) {
+    if (f.status === 'Canceled') return 'Canceled'
+    if (f.status === 'Arrived') return 'Landed'
+    if (f.status === 'Departed') return 'Departed'
+    if (f.stale) return f.type === 'arrival' ? 'Landed' : 'Departed'
+    return f.status || ''
+  }
+  function isFinished(f) {
+    const st = displayStatus(f)
+    return st === 'Landed' || st === 'Departed'
+  }
+
   // `null` in any set means "all", which is also what an absent URL param means.
   function emptyFilters() {
-    return { q: '', airlines: null, cities: null, dirs: null }
+    return { q: '', airlines: null, cities: null, dirs: null, statuses: null }
   }
 
   function isNarrowed(filters) {
-    return !!(tokenize(filters.q).length || filters.airlines || filters.cities || filters.dirs)
+    return !!(tokenize(filters.q).length || filters.airlines || filters.cities || filters.dirs || filters.statuses)
   }
 
   function applyFilters(flights, filters) {
@@ -155,6 +172,7 @@
       (!filters.airlines || filters.airlines.has(f.airlineCode)) &&
       (!filters.cities || filters.cities.has(cityKey(f))) &&
       (!filters.dirs || filters.dirs.has(dirKey(f))) &&
+      (!filters.statuses || filters.statuses.has(displayStatus(f))) &&
       matchesQuery(f, tokens))
   }
 
@@ -174,6 +192,7 @@
       airlines: listParam(params, 'airline'),
       cities: listParam(params, 'city'),
       dirs: dirs && dirs.size ? dirs : null,
+      statuses: listParam(params, 'status'),
     }
   }
 
@@ -185,6 +204,7 @@
     set('airline', filters.airlines ? [...filters.airlines].join(',') : '')
     set('city', filters.cities ? [...filters.cities].join(',') : '')
     set('dir', filters.dirs ? [...filters.dirs].join(',') : '')
+    set('status', filters.statuses ? [...filters.statuses].join(',') : '')
     const out = params.toString()
     return out ? `?${out}` : ''
   }
@@ -198,6 +218,8 @@
     cityKey,
     cityCodeOf,
     dirKey,
+    displayStatus,
+    isFinished,
     emptyFilters,
     isNarrowed,
     applyFilters,
