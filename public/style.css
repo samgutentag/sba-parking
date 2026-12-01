@@ -324,8 +324,6 @@ th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--gr
 th { color: var(--ink-2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
 th:first-child, td:first-child { text-align: left; }
 th .key { display: inline-block; width: 12px; height: 2px; background: var(--c); border-radius: 1px; margin-right: 6px; vertical-align: middle; }
-/* Flights table is almost entirely text (airline, city, status), not numbers, so left-align
-   every column rather than fighting the readings table's numeric-right default. */
 /* Flights board is almost entirely text (airline, city, status), not numbers, so left-align
    every column rather than fighting the readings table's numeric-right default. */
 .flights-table th, .flights-table td { text-align: left; }
@@ -446,3 +444,74 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
   border: 1px solid var(--border); background: var(--surface); color: var(--ink);
 }
 .fb-dialog-actions .fb-done { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+.fb-code { color: var(--muted); font-size: 11px; }
+.fb-gate-label { display: none; }
+
+/* Phones: each flight is two short lines instead of a five-column row that scrolls sideways.
+     6:30 PM   United 5632      On time
+     sched …   San Francisco SFO  Gate 4 */
+@media (max-width: 560px) {
+  .flights-cols { flex-direction: column; }
+  .flights-col { min-width: 0; }
+  .flights-table thead { display: none; }
+  .flights-table, .flights-table tbody { display: block; }
+  .flights-table tr {
+    display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; column-gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--grid);
+  }
+  .flights-table td { border: 0; padding: 0; white-space: normal; }
+  .flights-table .fb-time { grid-row: 1 / 3; }
+  .flights-table .fb-flight { grid-column: 2; grid-row: 1; font-weight: 500; }
+  .flights-table .fb-status { grid-column: 3; grid-row: 1; text-align: right; }
+  .flights-table .fb-city { grid-column: 2; grid-row: 2; color: var(--ink-2); }
+  .flights-table .fb-gate { grid-column: 3; grid-row: 2; text-align: right; color: var(--ink-2); }
+  .fb-gate-label { display: inline; }
+}
+
+/* Flights page header: status line plus the hop over to parking. */
+.head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.park-btn {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; text-decoration: none;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
+}
+.park-btn:hover { background: var(--wash); }
+.park-btn:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+
+/* Flights page timeline (flight-timeline.js). */
+.tl-wrap { position: relative; }
+.tl-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+.tl-svg { display: block; }
+.tl-axis { stroke: var(--axis); stroke-width: 1.5; }
+.tl-ticks line { stroke: var(--axis); }
+.tl-ticks text { fill: var(--muted); font-size: 11px; }
+.tl-slope { stroke-width: 1; opacity: 0.32; }
+.tl-slope.tl-arrival { stroke: var(--flight-arrival); }
+.tl-slope.tl-departure { stroke: var(--flight-departure); }
+.tl-slip { stroke: var(--status-good); stroke-width: 3; stroke-linecap: round; opacity: 0.7; }
+.tl-slip.is-late { stroke: var(--status-serious); }
+.tl-now line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
+.tl-now text { fill: var(--ink-2); font-size: 11px; font-weight: 600; }
+.tl-plane { cursor: pointer; transition: transform 1.2s ease; }
+.tl-plane text { font-size: 17px; }
+.tl-hit { fill: transparent; }
+.tl-plane[data-state="waiting"], .tl-plane[data-state="gone"] { opacity: 0.35; }
+.tl-plane.is-canceled { opacity: 0.2; }
+.tl-bob { animation: tl-bob 4s ease-in-out infinite; }
+.tl-plane[data-state="air"] .tl-bob { animation-duration: 2.6s; animation-name: tl-bob-air; }
+@keyframes tl-bob { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0.6px, -1.5px); } }
+@keyframes tl-bob-air { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(1.5px, -3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tl-bob, .tl-plane[data-state="air"] .tl-bob { animation: none; }
+  .tl-plane { transition: none; }
+}
+.tl-callout {
+  position: absolute; z-index: 2; pointer-events: none; min-width: 160px; max-width: 240px;
+  background: var(--tooltip-bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow);
+  padding: 8px 10px; font-size: 13px; line-height: 1.35;
+}
+.tl-callout strong { display: block; font-size: 14px; }
+.tl-callout-status { font-weight: 600; }
+.tl-callout-status.is-delayed { color: var(--status-serious); }
+.tl-callout-status.is-canceled { color: var(--status-critical); }
+.tl-callout-miles { color: var(--muted); font-size: 12px; }

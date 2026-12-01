@@ -21,11 +21,15 @@
     <div>
       <h1>SBA Flights</h1>
     </div>
-    <p class="source-line" id="source-line" aria-live="polite">Loading…</p>
+    <div class="head-right">
+      <p class="source-line" id="source-line" aria-live="polite">Loading…</p>
+      <a class="park-btn" href="/sba-parking/"><span aria-hidden="true">🚗</span> Trying to park?</a>
+    </div>
   </header>
 
   <main>
     <p class="source-line source-line-mobile" id="source-line-mobile" aria-live="polite">Loading…</p>
+    <section class="card timeline" id="timeline" aria-label="Timeline" hidden></section>
     <section class="card flight-board" id="flights-board" aria-label="Flight board"></section>
   </main>
 
@@ -36,13 +40,18 @@
         <a href="https://flysba.santabarbaraca.gov/flights/arrivals-departures-0">arrivals &amp; departures page</a>,
         checked every 5 minutes. The airport's board only lists today's flights, so a later day shows
         flights only once the airport has posted them. Times are Pacific.</p>
+      <p>On the timeline, the times where planes touch the line are the board's real times. The length
+        and height of each slope come from the straight-line distance to the other airport, so a plane's
+        spot along its slope is an estimate.</p>
     </details>
     <p class="data-link"><a href="/sba-parking/">SBA Parking</a>: live open spaces in each airport lot.</p>
     <p class="built-by">Built on a ✈️ by <a href="https://gutentag.world/?utm_source=sba-flights" target="_blank" rel="noopener noreferrer">Sam Gutentag</a></p>
   </footer>
 
+  <script src="airports.js"></script>
   <script src="flight-filter.js"></script>
   <script src="flight-board.js"></script>
+  <script src="flight-timeline.js"></script>
   <script src="flights.js"></script>
 </body>
 </html>

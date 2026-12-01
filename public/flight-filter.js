@@ -82,7 +82,7 @@
     const num = normalize(f.flightNumber)
     const airline = normalize(f.airline)
     const city = normalize(f.city)
-    const fields = [airline, code, icao, num, code + num, icao && icao + num, city, normalize(f.cityCode), normalize(f.status)]
+    const fields = [airline, code, icao, num, code + num, icao && icao + num, city, normalize(cityCodeOf(f)), normalize(f.status)]
       .filter(Boolean)
     // Words for typo matching: each word of the airline and city names, plus the full names.
     const words = new Set([airline, city])
@@ -127,9 +127,14 @@
     return tokens.every((t) => tokenMatches(t, h))
   }
 
-  // What the City filter keys on: the airport code when the feed sends one, else the name.
+  // The airport code: from the feed when it sends one, else looked up by city name
+  // (airports.js), so "SFO" finds San Francisco rows either way.
+  function cityCodeOf(f) {
+    return globalThis.Airports?.codeFor(f) || f.cityCode || ''
+  }
+  // What the City filter keys on: the airport code, else the name.
   function cityKey(f) {
-    return f.cityCode || f.city || ''
+    return cityCodeOf(f) || f.city || ''
   }
   function dirKey(f) {
     return f.type === 'arrival' ? 'A' : 'D'
@@ -191,6 +196,7 @@
     editDistance,
     matchesQuery,
     cityKey,
+    cityCodeOf,
     dirKey,
     emptyFilters,
     isNarrowed,

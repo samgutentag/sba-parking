@@ -101,7 +101,7 @@
   const GROUPS = [
     { id: 'dirs', title: 'Direction', chip: (n) => `${n} only`, keyOf: FF.dirKey, labelOf: (f) => (f.type === 'arrival' ? 'Arrivals' : 'Departures') },
     { id: 'airlines', title: 'Airlines', chip: (n) => `Airlines: ${n}`, keyOf: (f) => f.airlineCode, labelOf: (f) => `${f.airline} (${f.airlineCode})` },
-    { id: 'cities', title: 'Cities', chip: (n) => `Cities: ${n}`, keyOf: FF.cityKey, labelOf: (f) => (f.cityCode ? `${f.city} (${f.cityCode})` : f.city) },
+    { id: 'cities', title: 'Cities', chip: (n) => `Cities: ${n}`, keyOf: FF.cityKey, labelOf: (f) => (FF.cityCodeOf(f) ? `${f.city} (${FF.cityCodeOf(f)})` : f.city) },
   ]
 
   function mount(section, opts) {
@@ -197,7 +197,14 @@
         const url = flightAwareUrl(f.airlineCode, f.flightNumber)
         const flightTd = el('td', {}, url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: flightLabel }) : flightLabel)
         const statusTd = el('td', { class: STATUS_CLASS[f.status] ?? null, text: f.status || '–' })
-        tbody.append(el('tr', {}, timeTd, flightTd, el('td', { text: f.city }), el('td', { text: f.gate || '–' }), statusTd))
+        const code = FF.cityCodeOf(f)
+        const cityTd = el('td', { class: 'fb-city' }, f.city, code ? el('span', { class: 'fb-code', text: ` ${code}` }) : '')
+        // "Gate" is spelled out only in the two-line phone layout, where the column header is hidden.
+        const gateTd = el('td', { class: 'fb-gate' }, el('span', { class: 'fb-gate-label', text: 'Gate ' }), f.gate || '–')
+        timeTd.className = 'fb-time'
+        flightTd.className = 'fb-flight'
+        statusTd.classList.add('fb-status')
+        tbody.append(el('tr', {}, timeTd, flightTd, cityTd, gateTd, statusTd))
       }
       c.table.append(el('thead', {}, hr), tbody)
     }
@@ -278,6 +285,12 @@
       }
       clearBtn.hidden = !search.value
       renderChips(rows)
+      // The whole day, filtered the same way, for views that also want flights already done.
+      opts.onRender?.({
+        rows: s.data && !notPosted ? FF.applyFilters(s.data.flights, s.filters) : [],
+        window: t.dayWindow(s.dayIndex),
+        dayIndex: s.dayIndex,
+      })
       if (dialog.open) renderDialog(rows)
     }
 

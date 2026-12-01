@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
+await import('../public/airports.js')
 await import('../public/flight-filter.js')
 const FF = (globalThis as any).FlightFilter
 
@@ -41,6 +42,12 @@ test('aliases', () => {
   assert.deepEqual(hits('vegas'), [WN55])
   assert.deepEqual(hits('ohare'), [ORD])
   assert.ok(hits('sw').includes(WN55))
+})
+
+test('airport codes come from the table when the row has none', () => {
+  const noCode = flight('United', 'UA', '42', 'San Francisco', '')
+  assert.ok(FF.matchesQuery(noCode, 'sfo'))
+  assert.equal(FF.cityKey(noCode), 'SFO')
 })
 
 test('city codes and status words', () => {
