@@ -122,7 +122,7 @@
       else showCallout(m)
     }
 
-    const ctx = { time, hourFmt, showCallout, hideCallout, toggleCallout }
+    const ctx = { time, hourFmt, showCallout, hideCallout, toggleCallout, placeCallout }
     const views = {
       map: globalThis.FlightMap.create(ctx),
       timeline: globalThis.FlightTimeline.create(ctx),
@@ -147,8 +147,14 @@
       const live = s.viewMs === null
       liveBtn.disabled = live || !inDay(Date.now())
       liveBtn.setAttribute('aria-pressed', String(live && inDay(Date.now())))
-      playBtn.textContent = s.playing ? '❚❚' : '▶'
-      playBtn.setAttribute('aria-label', s.playing ? 'Pause' : 'Play the day')
+      // Only touch the button when its state flips. Rewriting its text every animation frame
+      // swaps the node under the pointer mid-press, and the browser then drops the click,
+      // which is why Pause didn't respond while playing.
+      const playLabel = s.playing ? '❚❚' : '▶'
+      if (playBtn.textContent !== playLabel) {
+        playBtn.textContent = playLabel
+        playBtn.setAttribute('aria-label', s.playing ? 'Pause' : 'Play the day')
+      }
       range.style.setProperty('--fill', `${(Number(range.value) / Number(range.max)) * 100}%`)
     }
 
