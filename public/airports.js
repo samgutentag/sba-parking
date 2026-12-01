@@ -22,10 +22,10 @@
     ['ORD', 'Chicago-O`Hare', 41.9742, -87.9073],
     ['DFW', 'Dallas - DFW', 32.8998, -97.0403],
     ['OAK', 'Oakland', 37.7126, -122.2197],
-    ['EWR', 'Newark', 40.6895, -74.1745],
+    ['EWR', 'Newark', 40.6895, -74.1745, 'occasional'], // 2 flights in Sep to Nov 2026 history
   ]
 
-  const byCode = new Map(LIST.map(([code, city, lat, lon]) => [code, { code, city, lat, lon }]))
+  const byCode = new Map(LIST.map(([code, city, lat, lon, kind]) => [code, { code, city, lat, lon, occasional: kind === 'occasional' }]))
   const byCity = new Map(LIST.map(([code, city]) => [city.toLowerCase(), code]))
 
   // Great-circle distance in statute miles.

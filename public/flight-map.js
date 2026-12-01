@@ -172,7 +172,8 @@
       const routesG = svg('g', { class: 'map-routes' })
       s.routes = new Map()
       s.airports = []
-      for (const ap of Airports.all()) {
+      // Occasional airports (Newark) only get a marker on a day they actually have a flight.
+      for (const ap of Airports.all().filter((a) => !a.occasional || byCode.has(a.code))) {
         const line = greatCircle(sba, ap).map(([lon, lat]) => P(lon, lat))
         s.airports.push({ code: ap.code, world: line[line.length - 1], line })
         const count = byCode.get(ap.code)
