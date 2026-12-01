@@ -32,17 +32,22 @@
   </main>
 
   <footer class="page-foot">
-    <details class="about-data">
-      <summary>About the data</summary>
+    <button type="button" class="about-btn" id="about-open">About the data</button>
+    <dialog class="fb-dialog about-dialog" id="about-dialog" aria-labelledby="about-title">
+      <form method="dialog">
+      <h3 id="about-title">About the data</h3>
+      <div class="fb-dialog-body">
       <p>Source: Infax's FIDS widget, embedded on the airport's own
         <a href="https://flysba.santabarbaraca.gov/flights/arrivals-departures-0">arrivals &amp; departures page</a>,
-        checked every 5 minutes. The airport's board only lists today's flights, so a later day shows
-        flights only once the airport has posted them. Times are Pacific.</p>
-      <p>On the map and timeline, only the times at SBA are the board's real times. How long each flight
+        checked every 5 minutes. The airport only lists today's flights (tomorrow's start showing up the
+        afternoon before), so this page shows today. Times are Pacific.</p>
+      <p>On the map, only the times at SBA are the board's real times. How long each flight
         is in the air comes from the straight-line distance to the other airport, so where a plane sits
         in between is an estimate. State outlines: US Census, via us-atlas.</p>
-    </details>
-    <p class="data-link"><a href="/sba-parking/">SBA Parking</a>: live open spaces in each airport lot.</p>
+      </div>
+      <div class="fb-dialog-actions"><button class="fb-done" value="close" autofocus>Close</button></div>
+      </form>
+    </dialog>
     <p class="built-by">Built on a ✈️ by <a href="https://gutentag.world/?utm_source=sba-flights" target="_blank" rel="noopener noreferrer">Sam Gutentag</a></p>
   </footer>
 

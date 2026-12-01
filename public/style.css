@@ -658,5 +658,12 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
   /* Footer shrinks to one line under the two cards. */
   .flights-page .page-foot { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 10px; }
   .flights-page .page-foot > * { margin: 0; }
-  .flights-page .about-data[open] { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); width: min(640px, 90vw); z-index: 5; box-shadow: var(--shadow); background: var(--surface); }
 }
+.about-btn {
+  font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; display: block; margin: 0 auto;
+}
+.about-btn:hover { background: var(--wash); }
+.about-btn:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+.about-dialog { max-width: min(560px, 92vw); margin: auto !important; } /* the footer zeroes child margins */
+.about-dialog p { margin: 0; color: var(--ink-2); line-height: 1.5; }
