@@ -5,7 +5,7 @@
 //
 // The page references these relative to itself (no leading slash) so it works both at the
 // root and under a path prefix like /sba-parking/.
-export const VERSIONED_ASSETS = ['app.js', 'style.css', 'airports.js', 'flight-filter.js', 'flight-board.js', 'flight-timeline.js', 'flights.js'] as const
+export const VERSIONED_ASSETS = ['app.js', 'style.css', 'airports.js', 'flight-filter.js', 'flight-board.js', 'us-states.js', 'flight-map.js', 'flight-timeline.js', 'flight-sky.js', 'flights.js'] as const
 
 // HTML pages that carry stamped asset URLs, served from these request paths.
 export const STAMPED_PAGES: Record<string, string> = {

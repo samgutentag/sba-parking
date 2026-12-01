@@ -479,8 +479,6 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .park-btn:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
 
 /* Flights page timeline (flight-timeline.js). */
-.tl-wrap { position: relative; }
-.tl-scroll { overflow: hidden; }
 .tl-svg { display: block; }
 .tl-axis { stroke: var(--axis); stroke-width: 1.5; }
 .tl-ticks line { stroke: var(--grid); }
@@ -497,7 +495,8 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .tl-plane text { font-size: 17px; }
 .tl-svg.is-narrow .tl-plane text { font-size: 13px; }
 .tl-hit { fill: transparent; }
-.tl-plane[data-state="waiting"], .tl-plane[data-state="gone"] { opacity: 0.35; }
+.tl-plane[data-state="waiting"], .tl-plane[data-state="landed"] { opacity: 0.35; }
+.tl-plane[data-state="gone"] { display: none; }
 .tl-plane.is-canceled { opacity: 0.2; }
 .tl-bob { animation: tl-bob 4s ease-in-out infinite; }
 .tl-plane[data-state="air"] .tl-bob { animation-duration: 2.6s; animation-name: tl-bob-air; }
@@ -551,3 +550,20 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
   .tl-range { flex-basis: 100%; order: -1; }
   .tl-clock { flex: 1; text-align: left; }
 }
+
+/* "In the air" card (flight-sky.js): tabs, a stage both views draw into, the shared callout. */
+.sky .card-head { align-items: center; }
+.sky-stage { position: relative; }
+.sky-view[hidden] { display: none; }
+.sky-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.map-view { position: relative; }
+.map-zoom { position: absolute; top: 6px; right: 6px; background: var(--surface); }
+.map-svg { display: block; }
+.map-states { fill: var(--wash); stroke: var(--axis); stroke-width: 0.6; stroke-linejoin: round; }
+.map-routes polyline { fill: none; stroke: var(--muted); opacity: 0.35; stroke-linecap: round; }
+.map-labels circle { fill: var(--ink-2); }
+.map-labels text, .map-edges text { fill: var(--ink-2); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.map-edges path { fill: var(--ink-2); }
+.map-home circle { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
+.map-home text { fill: var(--ink); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.map-plane text { font-size: 18px; }
