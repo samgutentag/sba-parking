@@ -30,10 +30,9 @@ function renderSource(poller) {
   for (const line of sourceLines) line.textContent = text
 }
 
-const sky = FlightSky.mount(document.getElementById('sky'), {
-  timeZone: TIME_ZONE,
-  onDay: (i) => board.setDay(i),
-})
+// Today only for now. Passing onDay (e.g. `onDay: (i) => board.setDay(i)`) brings back the
+// Today/Tomorrow toggle on the map card.
+const sky = FlightSky.mount(document.getElementById('sky'), { timeZone: TIME_ZONE })
 const board = FlightBoard.mount(document.getElementById('flights-board'), {
   timeZone: TIME_ZONE,
   getJson,
