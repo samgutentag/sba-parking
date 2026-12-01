@@ -287,8 +287,10 @@
           : `Flights for ${dayLabel(t, s.dayIndex)} aren't posted yet. The airport lists each day's flights starting the afternoon before.`
       }
       else if (narrowed) sub.textContent = `${shown.length} of ${rows.length} flight${rows.length === 1 ? '' : 's'} match.`
-      else sub.textContent = `${rows.length} flight${rows.length === 1 ? '' : 's'} ${s.dayIndex === 0 ? 'today' : `on ${dayLabel(t, s.dayIndex).replace(/^Tomorrow, /, '')}`}.`
+      // No plain flight count; the subtitle only appears when it has something to say.
+      else sub.textContent = ''
 
+      sub.hidden = !sub.textContent
       const dirs = s.filters.dirs
       for (const c of Object.values(cols)) {
         const key = c.kind === 'arrival' ? 'A' : 'D'
