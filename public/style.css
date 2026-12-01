@@ -611,11 +611,11 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
    screens step the whole scale up, since there's room and no reason to keep it small. */
 @media (min-width: 1200px) {
   html { font-size: 112.5%; }
-  body { max-width: 1280px; }
+  /* Wide screens: content spans 80% of the window instead of a fixed column. */
+  body { max-width: 80vw; padding-inline: 0; }
 }
 @media (min-width: 1600px) {
   html { font-size: 125%; }
-  body { max-width: 1440px; }
 }
 /* With the bigger type, two board columns side by side ran out of room and clipped Status.
    Flight and city may wrap instead, and cells sit a little closer. */
