@@ -622,3 +622,41 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .flights-table th, .flights-table td { padding: 6px 8px; }
 .flights-table td.fb-flight, .flights-table td.fb-city { white-space: normal; }
 @media (max-width: 560px) { .flights-col { min-width: 0; } }
+/* Flights page, wide screens: map on the left, board on the right, both as tall as the window.
+   The page itself doesn't scroll; the board's list scrolls inside its card, one direction at a
+   time behind the same tab bar phones use. */
+@media (min-width: 1200px) and (min-height: 600px) {
+  body.flights-page { height: 100dvh; display: flex; flex-direction: column; padding-top: 20px; padding-bottom: 12px; overflow: hidden; }
+  .flights-page .page-head { flex: none; margin-bottom: 14px; }
+  .flights-page main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; }
+  .flights-page main > .card { margin: 0; min-height: 0; display: flex; flex-direction: column; }
+  .flights-page .sky { --sky-fill: 1; }
+  .flights-page .sky-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .flights-page .sky .tl-scrub { flex: none; }
+  .flights-page .flight-board .flights-cols { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 10px; margin-right: -10px; }
+  .flights-page .flights-col { min-width: 0; }
+  .flights-page .fb-dir-tabs { display: flex; width: 100%; margin: 0 0 10px; }
+  .flights-page .fb-dir-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 8px; }
+  .flights-page .fb-dir-tabs button[aria-pressed="true"] .flight-icon path { fill: currentColor; }
+  .flights-page .flights-cols[data-show="arrival"] .flights-col[data-kind="departure"],
+  .flights-page .flights-cols[data-show="departure"] .flights-col[data-kind="arrival"] { display: none; }
+  .flights-page .flights-col h3 { display: none; }
+  /* Same two-line rows as phones: the side panel is too narrow for five columns. */
+  .flights-page .flights-table thead { display: none; }
+  .flights-page .flights-table, .flights-page .flights-table tbody { display: block; }
+  .flights-page .flights-table tr {
+    display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; column-gap: 12px;
+    padding: 9px 0; border-bottom: 1px solid var(--grid);
+  }
+  .flights-page .flights-table td { border: 0; padding: 0; white-space: normal; }
+  .flights-page .flights-table .fb-time { grid-row: 1 / 3; }
+  .flights-page .flights-table .fb-flight { grid-column: 2; grid-row: 1; font-weight: 500; }
+  .flights-page .flights-table .fb-status { grid-column: 3; grid-row: 1; text-align: right; }
+  .flights-page .flights-table .fb-city { grid-column: 2; grid-row: 2; color: var(--ink-2); }
+  .flights-page .flights-table .fb-gate { grid-column: 3; grid-row: 2; text-align: right; color: var(--ink-2); }
+  .flights-page .fb-gate-label { display: inline; }
+  /* Footer shrinks to one line under the two cards. */
+  .flights-page .page-foot { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 10px; }
+  .flights-page .page-foot > * { margin: 0; }
+  .flights-page .about-data[open] { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); width: min(640px, 90vw); z-index: 5; box-shadow: var(--shadow); background: var(--surface); }
+}
