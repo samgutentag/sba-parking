@@ -665,3 +665,6 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .about-btn:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
 .about-dialog { max-width: min(560px, 92vw); margin: auto !important; } /* the footer zeroes child margins */
 .about-dialog p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+/* Finished flights stay listed, quieter, so the evening board still shows the whole day. */
+.flights-table tr.fb-row-done td { color: var(--muted); }
+.flights-table tr.fb-row-done a { color: var(--ink-2); }

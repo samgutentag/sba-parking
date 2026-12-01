@@ -8,6 +8,9 @@
 
   const SBA = { code: 'SBA', lat: 34.4262, lon: -119.8404 }
 
+  // The first 13 are the airport's official nonstop destinations
+  // (flysba.santabarbaraca.gov/flights-and-airlines, checked 2026-12-01). The map always marks
+  // these and draws a route only for ones with a flight that day.
   const LIST = [
     ['SFO', 'San Francisco', 37.6213, -122.379],
     ['PHX', 'Phoenix', 33.4342, -112.0116],
@@ -22,7 +25,9 @@
     ['ORD', 'Chicago-O`Hare', 41.9742, -87.9073],
     ['DFW', 'Dallas - DFW', 32.8998, -97.0403],
     ['OAK', 'Oakland', 37.7126, -122.2197],
-    ['EWR', 'Newark', 40.6895, -74.1745, 'occasional'], // 2 flights in Sep to Nov 2026 history
+    // Not on the airport's destination list; kept so the 2 Newark flights in Oct 2026 history
+    // still get a code and distance. Gets a map marker only on a day it has a flight.
+    ['EWR', 'Newark', 40.6895, -74.1745, 'occasional'],
   ]
 
   const byCode = new Map(LIST.map(([code, city, lat, lon, kind]) => [code, { code, city, lat, lon, occasional: kind === 'occasional' }]))
