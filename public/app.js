@@ -1393,3 +1393,8 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { loadLatest(); loadHistory(); board.refresh() }
 })
+
+// "About the data" opens a dialog; a click on the backdrop closes it too.
+const aboutDialog = document.getElementById('about-dialog')
+document.getElementById('about-open')?.addEventListener('click', () => aboutDialog?.showModal())
+aboutDialog?.addEventListener('click', (ev) => { if (ev.target === aboutDialog) aboutDialog.close() })
