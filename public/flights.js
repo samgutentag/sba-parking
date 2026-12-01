@@ -30,13 +30,13 @@ function renderSource(poller) {
   for (const line of sourceLines) line.textContent = text
 }
 
-const timeline = FlightTimeline.mount(document.getElementById('timeline'), { timeZone: TIME_ZONE })
+const sky = FlightSky.mount(document.getElementById('sky'), { timeZone: TIME_ZONE })
 const board = FlightBoard.mount(document.getElementById('flights-board'), {
   timeZone: TIME_ZONE,
   getJson,
   dayPicker: true,
   onData: (data) => renderSource(data.poller),
-  onRender: (view) => timeline.update(view),
+  onRender: (view) => sky.update(view),
 })
 
 setInterval(() => {

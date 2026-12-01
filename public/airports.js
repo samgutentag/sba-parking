@@ -47,5 +47,5 @@
     return ap ? Math.round(milesBetween(SBA, ap)) : null
   }
 
-  globalThis.Airports = { codeFor, milesFromSba }
+  globalThis.Airports = { SBA, codeFor, milesFromSba, get: (code) => byCode.get(code) ?? null }
 })()

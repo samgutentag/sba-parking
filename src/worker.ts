@@ -23,7 +23,7 @@ interface Env {
 // copy of the parking site, and so this list is the whole of what a future sba-flights repo
 // would need to carry over.
 const FLIGHTS_PAGE = '/flights.html'
-const FLIGHTS_SITE_PATHS = new Set(['/api/flights', '/style.css', '/airports.js', '/flight-filter.js', '/flight-board.js', '/flight-timeline.js', '/flights.js'])
+const FLIGHTS_SITE_PATHS = new Set(['/api/flights', '/style.css', '/airports.js', '/flight-filter.js', '/flight-board.js', '/us-states.js', '/flight-map.js', '/flight-timeline.js', '/flight-sky.js', '/flights.js'])
 
 // Must match [triggers] crons in wrangler.toml. One trigger runs both pollers: two triggers on
 // the same schedule would be indistinguishable in controller.cron.

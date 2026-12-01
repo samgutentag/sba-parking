@@ -29,7 +29,7 @@
 
   <main>
     <p class="source-line source-line-mobile" id="source-line-mobile" aria-live="polite">Loading…</p>
-    <section class="card timeline" id="timeline" aria-label="Timeline" hidden></section>
+    <section class="card sky" id="sky" aria-label="Flights in the air" hidden></section>
     <section class="card flight-board" id="flights-board" aria-label="Flight board"></section>
   </main>
 
@@ -40,9 +40,9 @@
         <a href="https://flysba.santabarbaraca.gov/flights/arrivals-departures-0">arrivals &amp; departures page</a>,
         checked every 5 minutes. The airport's board only lists today's flights, so a later day shows
         flights only once the airport has posted them. Times are Pacific.</p>
-      <p>On the timeline, the times where planes touch the line are the board's real times. The length
-        and height of each slope come from the straight-line distance to the other airport, so a plane's
-        spot along its slope is an estimate.</p>
+      <p>On the map and timeline, only the times at SBA are the board's real times. How long each flight
+        is in the air comes from the straight-line distance to the other airport, so where a plane sits
+        in between is an estimate. State outlines: US Census, via us-atlas.</p>
     </details>
     <p class="data-link"><a href="/sba-parking/">SBA Parking</a>: live open spaces in each airport lot.</p>
     <p class="built-by">Built on a ✈️ by <a href="https://gutentag.world/?utm_source=sba-flights" target="_blank" rel="noopener noreferrer">Sam Gutentag</a></p>
@@ -51,7 +51,10 @@
   <script src="airports.js"></script>
   <script src="flight-filter.js"></script>
   <script src="flight-board.js"></script>
+  <script src="us-states.js"></script>
+  <script src="flight-map.js"></script>
   <script src="flight-timeline.js"></script>
+  <script src="flight-sky.js"></script>
   <script src="flights.js"></script>
 </body>
 </html>
