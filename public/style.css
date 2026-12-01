@@ -582,7 +582,7 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .park-btn-wide { display: none; }
 @media (max-width: 560px) {
   .park-btn-head { display: none; }
-  .park-btn-wide { display: flex; justify-content: center; width: 100%; margin: 0 0 18px; padding: 10px 12px; border-radius: 12px; }
+  .park-btn-wide { display: flex; justify-content: center; text-align: center; width: 100%; margin: 0 0 18px; padding: 10px 12px; border-radius: 12px; }
 }
 .fb-days { font-size: 0.875rem; }
 .sky-head-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
