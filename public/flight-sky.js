@@ -15,6 +15,9 @@
   const TICK_MS = 30_000
   const PLAY_DAY_MS = 30_000
   const TAB_KEY = 'sba-flights-sky-tab'
+  // Timeline tab hidden for now: the map reads better. Flip this back on to bring back the
+  // Map/Timeline tabs; the timeline view itself is untouched.
+  const TIMELINE_ENABLED = false
   // Block time from distance: ~30 min of taxi, climb and descent plus ~450 mph in cruise.
   const minutesFor = (miles) => (miles === null ? 60 : 30 + miles / 7.5)
 
@@ -75,7 +78,8 @@
 
     // viewMs null means live: follow the real clock.
     const s = { models: [], window: null, viewMs: null, playing: false, raf: 0, active: null, tab: 'map' }
-    try { s.tab = localStorage.getItem(TAB_KEY) === 'timeline' ? 'timeline' : 'map' } catch {}
+    try { s.tab = TIMELINE_ENABLED && localStorage.getItem(TAB_KEY) === 'timeline' ? 'timeline' : 'map' } catch {}
+    tabs.hidden = !TIMELINE_ENABLED
 
     const viewNow = () => s.viewMs ?? Date.now()
     const inDay = (ms) => !!s.window && ms >= s.window[0] && ms <= s.window[1]

@@ -1,6 +1,7 @@
 // Map view for flight-sky.js: SBA, the airports it flies to, a great-circle route to each, and
 // a ✈️ for every flight in the air at the clock's time, moving along its route. Two zooms:
-// West (the close-in airports, with arrows at the edge pointing to the far ones) and All.
+// Nearby (California plus Las Vegas, Salt Lake City and Phoenix, with arrows at the edge
+// pointing to everything farther) and All.
 // State outlines come from us-states.js; projection is a conic equal-area (Albers), the usual
 // projection for US maps.
 // Classic script: attaches to globalThis.FlightMap. Needs airports.js and us-states.js.
@@ -13,9 +14,9 @@
   // SFO and OAK sit a few miles apart across the bay; their labels go on opposite sides.
   const LABEL_LEFT = new Set(['SFO'])
 
-  // West: the box the close-in airports sit in. All: every airport, with a little margin.
+  // Nearby: California, LAS, SLC and PHX. All: the lower 48.
   const ZOOMS = {
-    west: { label: 'West', lon0: -116, box: [-124.8, 31.2, -103.5, 48.6] },
+    nearby: { label: 'Nearby', lon0: -118, box: [-124.6, 32.3, -111.0, 42.1] },
     all: { label: 'All', lon0: -98, box: null },
   }
 
@@ -63,9 +64,9 @@
     zoomGroup.setAttribute('aria-label', 'Map zoom')
     const canvas = document.createElement('div')
     canvas.className = 'map-canvas'
-    root.append(canvas, zoomGroup)
+    root.append(zoomGroup, canvas)
 
-    const s = { zoom: 'west', models: [], window: null, width: 0, planes: [], project: null, size: null }
+    const s = { zoom: 'nearby', models: [], window: null, width: 0, planes: [], project: null, size: null }
     try { if (localStorage.getItem(ZOOM_KEY) === 'all') s.zoom = 'all' } catch {}
 
     for (const [key, z] of Object.entries(ZOOMS)) {
@@ -148,6 +149,7 @@
       const labels = svg('g', { class: 'map-labels' })
       const edges = svg('g', { class: 'map-edges' })
       s.routes = new Map()
+      const exits = []
       for (const [code, count] of byCode) {
         const ap = Airports.get(code)
         const line = greatCircle(sba, ap).map(([lon, lat]) => P(lon, lat))
@@ -163,17 +165,32 @@
           labels.append(t)
         } else {
           // Off this zoom: an arrow where the route leaves the map, pointing toward the airport.
-          let i = line.findIndex((p) => !onMap(p, 10))
+          const i = line.findIndex((p) => !onMap(p, 10))
           if (i <= 0) continue
           const [ax, ay] = line[i - 1], [bx, by] = line[i]
-          const angle = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI
-          const g = svg('g', { transform: `translate(${ax.toFixed(1)} ${ay.toFixed(1)})` })
-          const arrow = svg('path', { d: 'M-6 -4 L2 0 L-6 4 Z', transform: `rotate(${angle.toFixed(1)})` })
-          const t = svg('text', { x: 0, y: -8, 'text-anchor': 'end' })
-          t.textContent = code
-          g.append(arrow, t)
-          edges.append(g)
+          exits.push({ code, x: ax, y: ay, angle: (Math.atan2(by - ay, bx - ax) * 180) / Math.PI })
         }
+      }
+      // Routes that leave the map close together (PDX and SEA, DEN and ORD) share one label.
+      const groups = []
+      for (const e of exits.sort((a, b) => a.y - b.y || a.x - b.x)) {
+        const near = groups.find((g) => Math.hypot(g[0].x - e.x, g[0].y - e.y) < 28)
+        if (near) near.push(e)
+        else groups.push([e])
+      }
+      for (const group of groups) {
+        const lead = group[0]
+        const g = svg('g', { transform: `translate(${lead.x.toFixed(1)} ${lead.y.toFixed(1)})` })
+        for (const e of group) {
+          g.append(svg('path', { d: 'M-6 -4 L2 0 L-6 4 Z', transform: `translate(${(e.x - lead.x).toFixed(1)} ${(e.y - lead.y).toFixed(1)}) rotate(${e.angle.toFixed(1)})` }))
+        }
+        // Keep the label inside the map: below the arrow at the top edge, left of it at the right.
+        const atTop = lead.y < 20
+        const atRight = lead.x > s.size.width - 60
+        const t = svg('text', { x: atRight ? -8 : 8, y: atTop ? 16 : -8, 'text-anchor': atRight ? 'end' : 'start' })
+        t.textContent = group.map((e) => e.code).join(' · ')
+        g.append(t)
+        edges.append(g)
       }
       const [sx, sy] = P(sba.lon, sba.lat)
       const home = svg('g', { class: 'map-home', transform: `translate(${sx.toFixed(1)} ${sy.toFixed(1)})` })

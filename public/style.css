@@ -557,7 +557,7 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .sky-view[hidden] { display: none; }
 .sky-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .map-view { position: relative; }
-.map-zoom { position: absolute; top: 6px; right: 6px; background: var(--surface); }
+.map-zoom { display: inline-flex; margin: 0 0 8px; font-size: 12px; }
 .map-svg { display: block; }
 .map-states { fill: var(--wash); stroke: var(--axis); stroke-width: 0.6; stroke-linejoin: round; }
 .map-routes polyline { fill: none; stroke: var(--muted); opacity: 0.35; stroke-linecap: round; }
