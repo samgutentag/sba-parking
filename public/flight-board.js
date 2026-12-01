@@ -12,17 +12,7 @@
   // 3 PM in our stored history) and never anything further out, so the flights page only
   // offers Today and Tomorrow.
   const PICKER_DAYS = 2
-  // Flights stay on the board all day, so the evening board still shows the whole day. A flight
-  // the airport has finished with shows its outcome: the board's own Arrived/Departed/Canceled
-  // when it posted one, or, when the board just dropped it past its expected time (`stale`, how
-  // most flights end), Landed or Departed.
-  function finalStatus(f) {
-    if (f.status === 'Canceled') return 'Canceled'
-    if (f.status === 'Arrived') return 'Landed'
-    if (f.status === 'Departed') return 'Departed'
-    if (f.stale) return f.type === 'arrival' ? 'Landed' : 'Departed'
-    return null
-  }
+  // Flights stay on the board all day; finished ones show Landed/Departed (FF.displayStatus).
   const STATUS_CLASS = { Delayed: 'status-delayed', Early: 'status-early', Canceled: 'status-canceled' }
   const SEARCH_DEBOUNCE_MS = 150
 
@@ -113,6 +103,7 @@
   const GROUPS = [
     { id: 'dirs', title: 'Direction', chip: (n) => `${n} only`, keyOf: FF.dirKey, labelOf: (f) => (f.type === 'arrival' ? 'Arrivals' : 'Departures') },
     { id: 'airlines', title: 'Airlines', chip: (n) => `Airlines: ${n}`, keyOf: (f) => f.airlineCode, labelOf: (f) => `${f.airline} (${f.airlineCode})` },
+    { id: 'statuses', title: 'Status', chip: (n) => `Status: ${n}`, keyOf: (f) => FF.displayStatus(f), labelOf: (f) => FF.displayStatus(f) },
     { id: 'cities', title: 'Cities', chip: (n) => `Cities: ${n}`, keyOf: FF.cityKey, labelOf: (f) => (FF.cityCodeOf(f) ? `${f.city} (${FF.cityCodeOf(f)})` : f.city) },
   ]
 
@@ -222,8 +213,8 @@
         const flightLabel = `${f.airline} ${f.flightNumber}`
         const url = flightAwareUrl(f.airlineCode, f.flightNumber)
         const flightTd = el('td', {}, url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: flightLabel }) : flightLabel)
-        const done = finalStatus(f)
-        const shownStatus = done ?? f.status
+        const shownStatus = FF.displayStatus(f)
+        const done = FF.isFinished(f)
         const statusTd = el('td', { class: STATUS_CLASS[shownStatus] ?? null, text: shownStatus || '–' })
         const code = FF.cityCodeOf(f)
         const cityTd = el('td', { class: 'fb-city' }, f.city, code ? el('span', { class: 'fb-code', text: ` ${code}` }) : '')
@@ -232,7 +223,7 @@
         timeTd.className = 'fb-time'
         flightTd.className = 'fb-flight'
         statusTd.classList.add('fb-status')
-        tbody.append(el('tr', { class: done && done !== 'Canceled' ? 'fb-row-done' : null }, timeTd, flightTd, cityTd, gateTd, statusTd))
+        tbody.append(el('tr', { class: done ? 'fb-row-done' : null }, timeTd, flightTd, cityTd, gateTd, statusTd))
       }
       c.table.append(el('thead', {}, hr), tbody)
     }

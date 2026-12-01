@@ -424,7 +424,7 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 }
 .fb-dialog {
   background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px;
-  box-shadow: var(--shadow); padding: 16px 18px; width: min(440px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px));
+  box-shadow: var(--shadow); padding: 18px 20px; width: min(720px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px));
 }
 .fb-dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
 .fb-dialog[open] { display: flex; }
@@ -436,7 +436,9 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .fb-dialog fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; padding: 8px 12px 10px; }
 .fb-dialog legend { padding: 0 4px; font-size: 0.875rem; font-weight: 600; }
 .fb-dialog label { display: flex; align-items: center; gap: 6px; font-size: 0.9375rem; padding: 3px 0; cursor: pointer; }
-.fb-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); column-gap: 12px; }
+.fb-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); column-gap: 16px; }
+.fb-options label { align-items: flex-start; }
+.fb-options input[type="checkbox"] { margin-top: 0.3em; flex: none; }
 .fb-dialog input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
 .fb-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .fb-dialog-actions button {
@@ -610,9 +612,12 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 /* Type scale. Everything is in rem so it follows the reader's browser text size; wide
    screens step the whole scale up, since there's room and no reason to keep it small. */
 @media (min-width: 1200px) {
-  html { font-size: 112.5%; }
   /* Wide screens: content spans 80% of the window instead of a fixed column. */
   body { max-width: 80vw; padding-inline: 0; }
+}
+/* The bigger type waits a little longer, so two five-column flight tables still fit side by side. */
+@media (min-width: 1360px) {
+  html { font-size: 112.5%; }
 }
 @media (min-width: 1600px) {
   html { font-size: 125%; }
@@ -620,41 +625,13 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 /* With the bigger type, two board columns side by side ran out of room and clipped Status.
    Flight and city may wrap instead, and cells sit a little closer. */
 .flights-table th, .flights-table td { padding: 6px 8px; }
-.flights-table td.fb-flight, .flights-table td.fb-city { white-space: normal; }
+.flights-table td.fb-city { white-space: normal; }
 @media (max-width: 560px) { .flights-col { min-width: 0; } }
-/* Flights page, wide screens: map on the left, board on the right, both as tall as the window.
-   The page itself doesn't scroll; the board's list scrolls inside its card, one direction at a
-   time behind the same tab bar phones use. */
-@media (min-width: 1200px) and (min-height: 600px) {
-  body.flights-page { height: 100dvh; display: flex; flex-direction: column; padding-top: 20px; padding-bottom: 12px; overflow: hidden; }
-  .flights-page .page-head { flex: none; margin-bottom: 14px; }
-  .flights-page main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 18px; }
-  .flights-page main > .card { margin: 0; min-height: 0; display: flex; flex-direction: column; }
-  .flights-page .sky { --sky-fill: 1; }
-  .flights-page .sky-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
-  .flights-page .sky .tl-scrub { flex: none; }
-  .flights-page .flight-board .flights-cols { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 10px; margin-right: -10px; }
-  /* Both directions, no tab bar: side by side when the panel has room for two, otherwise
-     Arrivals then Departures down the same scrolling list. Headings stick while you scroll. */
-  .flights-page .flights-col { min-width: 290px; }
-  .flights-page .flights-col h3 { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 4px 0 6px; margin: 0; }
-  /* Same two-line rows as phones: the side panel is too narrow for five columns. */
-  .flights-page .flights-table thead { display: none; }
-  .flights-page .flights-table, .flights-page .flights-table tbody { display: block; }
-  .flights-page .flights-table tr {
-    display: grid; grid-template-columns: 6.6rem minmax(0, 1fr) auto; column-gap: 10px;
-    padding: 9px 0; border-bottom: 1px solid var(--grid);
-  }
-  .flights-page .flights-table td { border: 0; padding: 0; white-space: normal; }
-  .flights-page .flights-table .fb-time { grid-row: 1 / 3; }
-  .flights-page .flights-table .fb-flight { grid-column: 2; grid-row: 1; font-weight: 500; }
-  .flights-page .flights-table .fb-status { grid-column: 3; grid-row: 1; text-align: right; }
-  .flights-page .flights-table .fb-city { grid-column: 2; grid-row: 2; color: var(--ink-2); }
-  .flights-page .flights-table .fb-gate { grid-column: 3; grid-row: 2; text-align: right; color: var(--ink-2); }
-  .flights-page .fb-gate-label { display: inline; }
-  .flights-page .flights-table .sched { white-space: nowrap; }
-  /* Footer shrinks to one line under the two cards. */
-  .flights-page .page-foot { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 10px; }
+/* Flights page, wide screens: the full-width map above, then Arrivals and Departures as two
+   columns (the default board layout). A map-beside-board split was tried and read as cluttered.
+   The footer sits on one line. */
+@media (min-width: 1200px) {
+  .flights-page .page-foot { display: flex; align-items: center; justify-content: center; gap: 18px; }
   .flights-page .page-foot > * { margin: 0; }
 }
 .about-btn {
@@ -668,3 +645,6 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 /* Finished flights stay listed, quieter, so the evening board still shows the whole day. */
 .flights-table tr.fb-row-done td { color: var(--muted); }
 .flights-table tr.fb-row-done a { color: var(--ink-2); }
+@media (min-width: 561px) and (max-width: 1359px) {
+  .flights-table td.fb-flight { white-space: normal; }
+}
