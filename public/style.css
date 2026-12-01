@@ -601,3 +601,9 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
   .flights-cols[data-show="departure"] .flights-col[data-kind="arrival"] { display: none; }
   .flights-col h3 { display: none; }
 }
+.title-short { display: none; }
+@media (max-width: 560px) {
+  /* The full airport name wraps to three lines on a phone. */
+  .title-long { display: none; }
+  .title-short { display: inline; }
+}
