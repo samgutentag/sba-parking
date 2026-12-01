@@ -81,8 +81,11 @@
   </main>
 
   <footer class="page-foot">
-    <details class="about-data">
-      <summary>About the data</summary>
+    <button type="button" class="about-btn" id="about-open">About the data</button>
+    <dialog class="fb-dialog about-dialog" id="about-dialog" aria-labelledby="about-title">
+      <form method="dialog">
+      <h3 id="about-title">About the data</h3>
+      <div class="fb-dialog-body">
       <p><strong>ADA parking</strong> is held in the short-term and long-term lots, even when a lot shows full,
         and isn't included in the counts above. Cell-phone lots for pickups, bike racks near the terminal
         entrances. No RVs on airport property.</p>
@@ -92,8 +95,11 @@
         which refreshes about every three minutes. Times are Pacific.</p>
       <p>Flight data is tracking only, no predictions yet. Source: Infax's FIDS widget, embedded on the
         airport's own <a href="https://flysba.santabarbaraca.gov/flights/arrivals-departures-0">arrivals &amp; departures page</a>.
-        Live board, not a schedule archive — this reads back what's already been polled and stored.</p>
-    </details>
+        Live board, not a schedule archive: this reads back what's already been polled and stored.</p>
+      </div>
+      <div class="fb-dialog-actions"><button class="fb-done" value="close" autofocus>Close</button></div>
+      </form>
+    </dialog>
     <details class="about-data tracker-status">
       <summary id="tracker-status-summary">Tracker status</summary>
       <div id="tracker-status-body"><p>Loading…</p></div>
