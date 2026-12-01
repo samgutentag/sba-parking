@@ -56,7 +56,22 @@
     const head = el('div', 'card-head')
     const titles = el('div')
     titles.append(el('h2', null, 'In the air'), sub)
-    head.append(titles, tabs)
+    // Today / Tomorrow lives here, on the card people look at first. The airport lists
+    // tomorrow's flights from mid-afternoon on and nothing further out.
+    const dayGroup = el('div', 'seg sky-days')
+    dayGroup.setAttribute('role', 'group')
+    dayGroup.setAttribute('aria-label', 'Day')
+    for (const [i, label] of [[0, 'Today'], [1, 'Tomorrow']]) {
+      const b = el('button', null, label)
+      b.type = 'button'
+      b.dataset.day = String(i)
+      b.addEventListener('click', () => opts.onDay?.(i))
+      dayGroup.append(b)
+    }
+    dayGroup.hidden = !opts.onDay
+    const headRight = el('div', 'sky-head-right')
+    headRight.append(dayGroup, tabs)
+    head.append(titles, headRight)
 
     const stage = el('div', 'sky-stage')
     const callout = el('div', 'tl-callout')
@@ -77,7 +92,7 @@
     section.replaceChildren(head, stage, scrub, note)
 
     // viewMs null means live: follow the real clock.
-    const s = { models: [], window: null, viewMs: null, playing: false, raf: 0, active: null, tab: 'map' }
+    const s = { models: [], window: null, dayIndex: 0, viewMs: null, playing: false, raf: 0, active: null, tab: 'map' }
     try { s.tab = TIMELINE_ENABLED && localStorage.getItem(TAB_KEY) === 'timeline' ? 'timeline' : 'map' } catch {}
     tabs.hidden = !TIMELINE_ENABLED
 
@@ -164,19 +179,27 @@
       views[s.tab].position(nowMs, s.viewMs === null)
       const n = s.models.length
       const when = s.viewMs === null ? 'now' : `at ${time.format(new Date(nowMs))}`
-      sub.textContent = `${n} flight${n === 1 ? '' : 's'} today${inAir ? `, about ${inAir} in the air ${when}` : `, none in the air ${when}`}.`
+      const day = s.dayIndex === 0 ? 'today' : 'tomorrow'
+      if (!n) {
+        sub.textContent = s.dayIndex === 0
+          ? 'No flights on the board today.'
+          : "Tomorrow's flights aren't posted yet. The airport usually starts listing them around 2 to 3 PM."
+      } else {
+        sub.textContent = `${n} flight${n === 1 ? '' : 's'} ${day}${inAir ? `, about ${inAir} in the air ${when}` : `, none in the air ${when}`}.`
+      }
       placeCallout()
       renderScrub()
     }
 
     function render() {
       hideCallout()
-      if (!s.window || !s.models.length) {
+      if (!s.window) {
         section.hidden = true
         stop()
         return
       }
       section.hidden = false
+      for (const b of dayGroup.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.day) === s.dayIndex))
       for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tab === s.tab))
       for (const [key, view] of Object.entries(views)) view.el.hidden = key !== s.tab
       views[s.tab].render(s.models, s.window, stage.clientWidth || 600)
@@ -242,14 +265,15 @@
       }, 120)
     }).observe(stage)
     setInterval(() => {
-      if (document.visibilityState === 'visible' && s.models.length && s.viewMs === null) position()
+      if (document.visibilityState === 'visible' && s.window && s.viewMs === null) position()
     }, TICK_MS)
 
     return {
-      update({ rows, window }) {
+      update({ rows, window, dayIndex }) {
         const dayChanged = !s.window || s.window[0] !== window[0]
         s.models = rows.map(modelFor)
         s.window = window
+        s.dayIndex = dayIndex ?? 0
         if (dayChanged) {
           stop()
           // Today follows the clock; another day starts at its first minute.

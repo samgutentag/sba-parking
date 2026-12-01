@@ -583,3 +583,9 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
   .park-btn { flex: none; font-size: 13px; padding: 5px 10px; }
 }
 .fb-days { font-size: 13px; }
+.sky-head-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sky-days { font-size: 13px; }
+@media (max-width: 560px) {
+  /* Room for two lines either way, so switching Today/Tomorrow doesn't shove the page down. */
+  .sky .card-head .sub { min-height: 2.9em; }
+}

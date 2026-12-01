@@ -160,7 +160,9 @@
       }
       const statesPath = svg('path', { class: 'map-states', d })
 
-      // One route per airport served today, thicker the more flights it carries.
+      // A marker for every airport SBA serves, always. A route line only where the shown day
+      // has flights, thicker the more it carries, so a day with nothing posted yet is a quiet
+      // map rather than a missing one.
       const sba = Airports.SBA
       const byCode = new Map()
       for (const m of s.models) {
@@ -169,15 +171,17 @@
       const routesG = svg('g', { class: 'map-routes' })
       s.routes = new Map()
       s.airports = []
-      for (const [code, count] of byCode) {
-        const line = greatCircle(sba, Airports.get(code)).map(([lon, lat]) => P(lon, lat))
-        s.routes.set(code, line)
+      for (const ap of Airports.all()) {
+        const line = greatCircle(sba, ap).map(([lon, lat]) => P(lon, lat))
+        s.airports.push({ code: ap.code, world: line[line.length - 1], line })
+        const count = byCode.get(ap.code)
+        if (!count) continue
+        s.routes.set(ap.code, line)
         routesG.append(svg('polyline', {
           points: line.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' '),
           'stroke-width': Math.min(3.5, 0.8 + count * 0.25).toFixed(2),
           'vector-effect': 'non-scaling-stroke',
         }))
-        s.airports.push({ code, world: line[line.length - 1], line })
       }
       worldG.append(statesPath, routesG)
 
