@@ -384,3 +384,65 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .docs #copy-prompt:hover { border-color: var(--axis); }
 .docs #agent-prompt { max-height: 320px; overflow: auto; }
 .docs #agent-prompt code { white-space: pre-wrap; }
+
+/* Flight board tools: search, Filters modal, chips (flight-board.js). */
+.fb-day { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.fb-day select,
+.fb-search-input,
+.fb-filters-btn {
+  font: inherit; font-size: 14px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+}
+.fb-tools { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; }
+.fb-search { position: relative; flex: 1; min-width: 0; max-width: 420px; }
+/* 16px keeps iOS Safari from zooming the page when the field takes focus. */
+.fb-search-input { width: 100%; font-size: 16px; padding-right: 32px; }
+.fb-search-input::-webkit-search-cancel-button { display: none; }
+.fb-clear {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  border: 0; background: transparent; color: var(--ink-2); font-size: 18px; line-height: 1;
+  width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+}
+.fb-clear:hover, .fb-filters-btn:hover { background: var(--wash); }
+.fb-filters-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex: none; }
+.fb-badge {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--ink); color: var(--surface);
+}
+.fb-day select:focus-visible, .fb-search-input:focus-visible, .fb-filters-btn:focus-visible,
+.fb-clear:focus-visible, .fb-chip:focus-visible, .linkish:focus-visible {
+  outline: 2px solid var(--series-1); outline-offset: 1px;
+}
+.fb-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.fb-chip {
+  font: inherit; font-size: 13px; color: var(--ink); background: var(--wash); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 10px; cursor: pointer; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fb-chip:hover { border-color: var(--axis); }
+.linkish {
+  font: inherit; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 0;
+  text-decoration: underline; text-decoration-color: var(--muted); cursor: pointer;
+}
+.fb-dialog {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 16px 18px; width: min(440px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px));
+}
+.fb-dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+.fb-dialog[open] { display: flex; }
+/* Only the option lists scroll, so Reset and Done stay in reach on a phone. */
+.fb-dialog form { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1; }
+.fb-dialog-body { overflow-y: auto; min-height: 0; }
+.fb-dialog h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.fb-dialog-body { display: flex; flex-direction: column; gap: 12px; }
+.fb-dialog fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; padding: 8px 12px 10px; }
+.fb-dialog legend { padding: 0 4px; font-size: 13px; font-weight: 600; }
+.fb-dialog label { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 3px 0; cursor: pointer; }
+.fb-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); column-gap: 12px; }
+.fb-dialog input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+.fb-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.fb-dialog-actions button {
+  font: inherit; font-size: 14px; border-radius: 8px; padding: 6px 14px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+}
+.fb-dialog-actions .fb-done { background: var(--ink); color: var(--surface); border-color: var(--ink); }

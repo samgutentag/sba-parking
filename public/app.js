@@ -12,36 +12,6 @@ const LOT_INFO = {
   '3': { address: '500 Fowler Road', price: 'Free 0-10 min · $5/hr after · $32/day max · cards & cash' },
   '4': { address: '500 Fowler Road', price: '$5/hr · $23/day max · cards & cash' },
 }
-// FlightAware's flight-tracker URLs key on the 3-letter ICAO airline code (e.g. "ASA2029"),
-// not the 2-letter IATA code the feed gives us (`ac`, e.g. "AS"). Mapped only for carriers
-// actually seen serving SBA plus a couple of likely regional ones; an airline missing here
-// just renders as plain text instead of a guessed, possibly-wrong link.
-const AIRLINE_ICAO = {
-  AS: 'ASA', // Alaska
-  AA: 'AAL', // American
-  DL: 'DAL', // Delta
-  UA: 'UAL', // United
-  WN: 'SWA', // Southwest
-  XP: 'VXP', // Avelo
-  G4: 'AAY', // Allegiant
-}
-function flightAwareUrl(airlineCode, flightNumber) {
-  const icao = AIRLINE_ICAO[airlineCode]
-  return icao ? `https://www.flightaware.com/live/flight/${icao}${flightNumber}` : null
-}
-
-// `terminal` comes from the server (departed, arrived, canceled: a confirmed outcome, not a
-// guess). Once one of these is 30+ minutes past its expected time, the flight board drops it
-// rather than let the board grow indefinitely with flights nobody needs to see anymore.
-const FLIGHT_BOARD_COMPLETED_AFTER_MS = 30 * 60_000
-function isFlightDoneAndOld(f) {
-  if (!f.terminal) return false
-  return Date.now() - Date.parse(f.expectedAt) > FLIGHT_BOARD_COMPLETED_AFTER_MS
-}
-
-// Status words that get a color on the board; everything else renders plain.
-const FLIGHT_STATUS_CLASS = { Delayed: 'status-delayed', Early: 'status-early', Canceled: 'status-canceled' }
-
 // Who a gap in the readings is on, as the server works it out from its own poll log.
 const GAP_LABEL = {
   paused: 'Airport feed paused',
@@ -113,14 +83,12 @@ const FLIGHTS_CHART_MARKERS_ENABLED = false
 const TYPICAL_TOGGLES_ENABLED = false
 
 const $ = (id) => document.getElementById(id)
+let board = null // the flight board (flight-board.js), mounted once the page is set up
 const els = {
   sourceLine: $('source-line'), sourceLineMobile: $('source-line-mobile'), tiles: $('tiles'), legend: $('legend'), chart: $('chart'),
   chartWrap: $('chart-wrap'), chartEmpty: $('chart-empty'), tooltip: $('tooltip'),
   historyLine: $('history-line'), trackerStatusBody: $('tracker-status-body'), trackerStatusSummary: $('tracker-status-summary'), chartStatus: $('chart-status'), typicalGroup: $('typical-group'),
   flightsGroup: $('flights-group'),
-  flightsBoardSub: $('flights-board-sub'),
-  arrivalsTable: $('arrivals-table'), arrivalsEmpty: $('arrivals-empty'), arrivalsHeading: $('arrivals-heading'),
-  departuresTable: $('departures-table'), departuresEmpty: $('departures-empty'), departuresHeading: $('departures-heading'),
 }
 
 function lotColorVar(lotId, index) {
@@ -547,6 +515,7 @@ function initWhen() {
     // Default a newly picked day to the next whole hour: the soonest anyone could pull in.
     if (whenEls.day.value !== 'now' && whenEls.hourLabel.hidden) whenEls.hour.value = String((localHour(Date.now()) + 1) % 24)
     rerenderTiles()
+    syncBoardDay()
   })
   whenEls.hour.addEventListener('change', rerenderTiles)
 }
@@ -564,6 +533,11 @@ function setWhen(dayValue, hour) {
   whenEls.day.value = dayValue
   whenEls.hour.value = String(hour)
   rerenderTiles()
+  syncBoardDay()
+}
+// The flight board follows the picked day only; the hour doesn't change it.
+function syncBoardDay() {
+  board?.setDay(whenEls.day.value === 'now' ? 0 : Number(whenEls.day.value))
 }
 
 function rerenderTiles() {
@@ -1219,129 +1193,6 @@ function hideTooltip() {
   els.tooltip.hidden = true
 }
 
-// ---- Flight board --------------------------------------------------------------
-
-// Small paper-plane glyph, rotated to read as landing (nose down-right) or taking off
-// (nose up-right) — the same convention flight-search sites use for arrivals/departures.
-// Colored with the same --flight-arrival/--flight-departure tokens the (currently disabled)
-// chart overlay uses, so the two features share a visual language even while one is off.
-function flightIconSvg(kind) {
-  const rotate = kind === 'arrival' ? 45 : -45
-  const color = kind === 'arrival' ? 'var(--flight-arrival)' : 'var(--flight-departure)'
-  const svg = svgEl('svg', { viewBox: '0 0 24 24', width: 14, height: 14, class: 'flight-icon', 'aria-hidden': 'true' })
-  svg.append(svgEl('path', { d: 'M2 21l21-9L2 3v7l15 2-15 2z', fill: color, transform: `rotate(${rotate} 12 12)` }))
-  return svg
-}
-
-// The board's window now follows the chart's range selector (6h up to All), not just "today",
-// so on 7d+ it can span many days of flights with same-looking times. Past this row count we
-// truncate rather than dump an unbounded table, and past a day span we print the date too so
-// two flights at the same clock time on different days aren't indistinguishable.
-const FLIGHTS_BOARD_ROW_CAP = 300
-
-function renderFlightsColumn(table, emptyEl, headingEl, kind, label, rows, multiDay) {
-  // Stale flights (see isFlightStale server-side) fell off the live board without ever
-  // reaching a confirmed outcome. Rather than show a per-row "unconfirmed" warning — which
-  // reads as broken even though it's accurate — this board just drops them silently, the same
-  // way the live source itself drops completed arrivals with no explicit status. Flights that
-  // *did* reach a confirmed outcome (arrived, departed, cancelled) drop off too, once they're
-  // far enough past due that they're no longer "what's happening now."
-  const sorted = rows
-    .filter((f) => !f.stale && !isFlightDoneAndOld(f))
-    .sort((a, b) => Date.parse(a.expectedAt) - Date.parse(b.expectedAt))
-  headingEl.replaceChildren(flightIconSvg(kind), document.createTextNode(` ${label} (${sorted.length})`))
-  table.replaceChildren()
-
-  if (!sorted.length) {
-    emptyEl.hidden = false
-    emptyEl.textContent = `No ${label.toLowerCase()} in this window.`
-    return
-  }
-  emptyEl.hidden = true
-
-  const shown = sorted.slice(0, FLIGHTS_BOARD_ROW_CAP)
-  const timeFmt = multiDay ? fmt.dateTime : fmt.time
-
-  const thead = document.createElement('thead')
-  const hr = document.createElement('tr')
-  for (const col of ['Time', 'Flight', 'City', 'Gate', 'Status']) {
-    const th = document.createElement('th')
-    th.scope = 'col'
-    th.textContent = col
-    hr.append(th)
-  }
-  thead.append(hr)
-
-  const tbody = document.createElement('tbody')
-  for (const f of shown) {
-    const tr = document.createElement('tr')
-
-    // Expected time first, since that's when the plane actually shows up. The scheduled time
-    // rides along underneath whenever the board has revised it.
-    const timeTd = document.createElement('td')
-    timeTd.textContent = timeFmt.format(new Date(f.expectedAt))
-    if (Math.abs(Date.parse(f.expectedAt) - Date.parse(f.scheduledAt)) >= 60_000) {
-      const sched = document.createElement('span')
-      sched.className = 'sched'
-      sched.textContent = `sched ${timeFmt.format(new Date(f.scheduledAt))}`
-      timeTd.append(sched)
-    }
-    tr.append(timeTd)
-
-    // Airline + flight number combined into one cell, linked to FlightAware when the airline
-    // maps to a known ICAO code (see AIRLINE_ICAO) — an unmapped airline just renders as text
-    // rather than guessing a link that might point at the wrong flight.
-    const flightTd = document.createElement('td')
-    const flightLabel = `${f.airline} ${f.flightNumber}`
-    const url = flightAwareUrl(f.airlineCode, f.flightNumber)
-    if (url) {
-      const a = document.createElement('a')
-      a.href = url
-      a.target = '_blank'
-      a.rel = 'noopener noreferrer'
-      a.textContent = flightLabel
-      flightTd.append(a)
-    } else {
-      flightTd.textContent = flightLabel
-    }
-    tr.append(flightTd)
-
-    for (const v of [f.city, f.gate || '–']) {
-      const td = document.createElement('td')
-      td.textContent = v
-      tr.append(td)
-    }
-    const statusTd = document.createElement('td')
-    statusTd.textContent = f.status || '–'
-    if (FLIGHT_STATUS_CLASS[f.status]) statusTd.className = FLIGHT_STATUS_CLASS[f.status]
-    tr.append(statusTd)
-    tbody.append(tr)
-  }
-  table.append(thead, tbody)
-
-  if (sorted.length > shown.length) {
-    const tfoot = document.createElement('tfoot')
-    const tr = document.createElement('tr')
-    const td = document.createElement('td')
-    td.colSpan = 5
-    td.textContent = `Showing the first ${shown.length.toLocaleString()} of ${sorted.length.toLocaleString()} — narrow the chart's range above to see the rest.`
-    tr.append(td)
-    tfoot.append(tr)
-    table.append(tfoot)
-  }
-}
-
-function renderFlightsBoard(data) {
-  renderTrackerStatus('flights', 'Flights', data.poller)
-  const total = data.flights.length
-  const multiDay = Date.parse(data.untilAt) - Date.parse(data.sinceAt) > 36 * 3600_000
-  els.flightsBoardSub.textContent = total
-    ? `${total.toLocaleString()} flight${total === 1 ? '' : 's'}, ${fmt.dateTime.format(new Date(data.sinceAt))} to ${fmt.dateTime.format(new Date(data.untilAt))}.`
-    : `No flights ${fmt.dateTime.format(new Date(data.sinceAt))} to ${fmt.dateTime.format(new Date(data.untilAt))}.`
-  renderFlightsColumn(els.arrivalsTable, els.arrivalsEmpty, els.arrivalsHeading, 'arrival', 'Arrivals', data.flights.filter((f) => f.type === 'arrival'), multiDay)
-  renderFlightsColumn(els.departuresTable, els.departuresEmpty, els.departuresHeading, 'departure', 'Departures', data.flights.filter((f) => f.type === 'departure'), multiDay)
-}
-
 // ---- Orchestration -------------------------------------------------------------
 
 async function loadLatest() {
@@ -1375,22 +1226,6 @@ async function loadHistory() {
     const history = await getJson(`api/history?range=${encodeURIComponent(state.range)}`)
     if (seq !== historyRequestSeq) return // a newer request has since started; drop this one
     state.history = history
-    // The flight board always shows today, whatever the chart's range: a 7-day board would be
-    // hundreds of rows. The chart's flight-line overlay (if re-enabled) only runs on 6h and
-    // Today, which this window covers.
-    const nowMs = Date.now()
-    const sinceTs = Math.floor(nextLocalMidnight(nowMs - 86400_000 + 1) / 1000)
-    const untilTs = Math.floor(nextLocalMidnight(nowMs + 1) / 1000)
-    try {
-      const flights = await getJson(`api/flights?since=${sinceTs}&until=${untilTs}`)
-      if (seq !== historyRequestSeq) return
-      state.flights = flights
-      renderFlightsBoard(state.flights)
-    } catch (err) {
-      if (seq !== historyRequestSeq) return
-      state.flights = null // the chart overlay is a nice-to-have; failure shouldn't break it
-      els.flightsBoardSub.textContent = `Could not load flights (${err.message})`
-    }
     updateFlightsAvailability()
     renderChart(state.history)
   } catch (err) {
@@ -1526,6 +1361,18 @@ try {
 updateTypicalAvailability()
 updateFlightsAvailability()
 initWhen()
+// Today's data also feeds the chart's flight markers (when those are on) and the tracker status.
+board = FlightBoard.mount($('flights-board'), {
+  timeZone: state.timeZone,
+  getJson,
+  onData(data, dayIndex) {
+    renderTrackerStatus('flights', 'Flights', data.poller)
+    if (dayIndex === 0) {
+      state.flights = data
+      if (state.history && FLIGHTS_CHART_MARKERS_ENABLED) renderChart(state.history)
+    }
+  },
+})
 
 loadLatest()
 loadHistory()
@@ -1534,11 +1381,12 @@ setInterval(() => {
   if (document.visibilityState !== 'visible') return
   loadLatest()
   loadHistory()
+  board.refresh()
 }, REFRESH_MS)
 setInterval(() => {
   if (document.visibilityState !== 'visible') return
   loadTypical()
 }, TYPICAL_REFRESH_MS)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { loadLatest(); loadHistory() }
+  if (document.visibilityState === 'visible') { loadLatest(); loadHistory(); board.refresh() }
 })

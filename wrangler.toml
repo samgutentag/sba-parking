@@ -5,8 +5,12 @@ compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 # Off: workers.dev skips the edge cache, so every request there would read D1 directly.
 workers_dev = false
-# The path pattern also matches /sba-parking itself, which the Worker redirects to /sba-parking/.
-routes = [{ pattern = "around805.com/sba-parking*", zone_name = "around805.com" }]
+# Each path pattern also matches the bare prefix (/sba-parking), which the Worker redirects to
+# the trailing-slash form. /sba-flights is the flights-only site, served by this same Worker.
+routes = [
+  { pattern = "around805.com/sba-parking*", zone_name = "around805.com" },
+  { pattern = "around805.com/sba-flights*", zone_name = "around805.com" },
+]
 
 # Static files in public/ are served by the Worker itself (run_worker_first) so it can strip
 # BASE_PATH and stamp asset hashes into index.html before falling through to ASSETS.
@@ -28,3 +32,4 @@ crons = ["*/5 * * * *"]
 
 [vars]
 BASE_PATH = "/sba-parking"
+FLIGHTS_BASE_PATH = "/sba-flights"

@@ -1,0 +1,45 @@
+// Boot for the flights-only page (/sba-flights/): the shared flight board with its own day
+// picker, plus a one-line poller status in the header.
+'use strict'
+
+const TIME_ZONE = 'America/Los_Angeles'
+const REFRESH_MS = 60_000
+const sourceLines = [document.getElementById('source-line'), document.getElementById('source-line-mobile')]
+
+async function getJson(url) {
+  const res = await fetch(url, { cache: 'no-store' })
+  if (!res.ok) {
+    const detail = await res.json().then((b) => b?.error, () => null)
+    throw new Error(detail || `${url} -> HTTP ${res.status}`)
+  }
+  return res.json()
+}
+
+function ago(iso) {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000))
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m} min ago`
+  return `${Math.round(m / 60)} h ago`
+}
+
+function renderSource(poller) {
+  const when = poller?.lastPollAt && `Checked ${ago(poller.lastPollAt)}`
+  const text = !when
+    ? 'Waiting for the first check of the airport board.'
+    : poller.lastPollOk ? when : `${when}, but the airport board didn't answer. Showing the last good copy.`
+  for (const line of sourceLines) line.textContent = text
+}
+
+const board = FlightBoard.mount(document.getElementById('flights-board'), {
+  timeZone: TIME_ZONE,
+  getJson,
+  dayPicker: true,
+  onData: (data) => renderSource(data.poller),
+})
+
+setInterval(() => {
+  if (document.visibilityState === 'visible') board.refresh()
+}, REFRESH_MS)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') board.refresh()
+})

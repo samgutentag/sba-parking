@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>SBA Flights</title>
+  <meta name="description" content="Santa Barbara Airport arrivals and departures, searchable by airline, flight and city.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="around805">
+  <meta property="og:title" content="SBA Flights">
+  <meta property="og:description" content="Santa Barbara Airport arrivals and departures, searchable by airline, flight and city.">
+  <meta property="og:url" content="https://around805.com/sba-flights/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e8f8f'/%3E%3Cpath d='M5 25l23-9L5 7v7l16 2-16 2z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="page-head">
+    <div>
+      <h1>SBA Flights</h1>
+    </div>
+    <p class="source-line" id="source-line" aria-live="polite">Loading…</p>
+  </header>
+
+  <main>
+    <p class="source-line source-line-mobile" id="source-line-mobile" aria-live="polite">Loading…</p>
+    <section class="card flight-board" id="flights-board" aria-label="Flight board"></section>
+  </main>
+
+  <footer class="page-foot">
+    <details class="about-data">
+      <summary>About the data</summary>
+      <p>Source: Infax's FIDS widget, embedded on the airport's own
+        <a href="https://flysba.santabarbaraca.gov/flights/arrivals-departures-0">arrivals &amp; departures page</a>,
+        checked every 5 minutes. The airport's board only lists today's flights, so a later day shows
+        flights only once the airport has posted them. Times are Pacific.</p>
+    </details>
+    <p class="data-link"><a href="/sba-parking/">SBA Parking</a>: live open spaces in each airport lot.</p>
+    <p class="built-by">Built on a ✈️ by <a href="https://gutentag.world/?utm_source=sba-flights" target="_blank" rel="noopener noreferrer">Sam Gutentag</a></p>
+  </footer>
+
+  <script src="flight-filter.js"></script>
+  <script src="flight-board.js"></script>
+  <script src="flights.js"></script>
+</body>
+</html>
