@@ -77,30 +77,7 @@
       </div>
     </details>
 
-    <section class="card" id="flights-board">
-      <div class="card-head">
-        <div>
-          <h2>Flight board</h2>
-          <p class="sub" id="flights-board-sub">Loading…</p>
-        </div>
-      </div>
-      <div class="flights-cols">
-        <div class="flights-col">
-          <h3 id="arrivals-heading">Arrivals</h3>
-          <div class="table-wrap">
-            <table id="arrivals-table" class="flights-table" aria-labelledby="arrivals-heading"></table>
-          </div>
-          <p class="empty" id="arrivals-empty" hidden>No arrivals in this window.</p>
-        </div>
-        <div class="flights-col">
-          <h3 id="departures-heading">Departures</h3>
-          <div class="table-wrap">
-            <table id="departures-table" class="flights-table" aria-labelledby="departures-heading"></table>
-          </div>
-          <p class="empty" id="departures-empty" hidden>No departures in this window.</p>
-        </div>
-      </div>
-    </section>
+    <section class="card flight-board" id="flights-board" aria-label="Flight board"></section>
   </main>
 
   <footer class="page-foot">
@@ -121,10 +98,13 @@
       <summary id="tracker-status-summary">Tracker status</summary>
       <div id="tracker-status-body"><p>Loading…</p></div>
     </details>
+    <p class="data-link"><a href="/sba-flights/">Flights only</a>: the flight board on its own page.</p>
     <p class="data-link"><a href="api.html">Access the data</a>: a free JSON API for current and hourly counts.</p>
     <p class="built-by">Built on a ✈️ by <a href="https://gutentag.world/?utm_source=sba-parking" target="_blank" rel="noopener noreferrer">Sam Gutentag</a></p>
   </footer>
 
+  <script src="flight-filter.js"></script>
+  <script src="flight-board.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

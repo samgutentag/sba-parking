@@ -1,0 +1,367 @@
+// The flight board: one day's arrivals and departures, a search box, and a Filters modal.
+// Shared by the parking page (where the When picker sets the day) and the flights page (which
+// shows its own day picker). Self-contained on purpose: it brings its own time helpers and
+// talks to the API only through `api/flights`, so it can move to its own repo unchanged.
+// Needs flight-filter.js loaded first.
+;(function () {
+  'use strict'
+  const FF = globalThis.FlightFilter
+
+  const DAYS = 7
+  // `terminal` comes from the server (departed, arrived, canceled: a confirmed outcome). On
+  // today's board, one of these drops off 30 minutes past its expected time.
+  const COMPLETED_AFTER_MS = 30 * 60_000
+  const STATUS_CLASS = { Delayed: 'status-delayed', Early: 'status-early', Canceled: 'status-canceled' }
+  const SEARCH_DEBOUNCE_MS = 150
+
+  function el(tag, attrs = {}, ...children) {
+    const node = document.createElement(tag)
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue
+      if (k === 'class') node.className = v
+      else if (k === 'text') node.textContent = v
+      else node.setAttribute(k, v === true ? '' : v)
+    }
+    node.append(...children)
+    return node
+  }
+
+  // Paper plane rotated to read as landing or taking off, colored with the same tokens as the
+  // chart's (currently disabled) flight markers.
+  function iconSvg(kind) {
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(ns, 'svg')
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: 14, height: 14, class: 'flight-icon', 'aria-hidden': 'true' })) svg.setAttribute(k, v)
+    const path = document.createElementNS(ns, 'path')
+    path.setAttribute('d', 'M2 21l21-9L2 3v7l15 2-15 2z')
+    path.setAttribute('fill', kind === 'arrival' ? 'var(--flight-arrival)' : 'var(--flight-departure)')
+    path.setAttribute('transform', `rotate(${kind === 'arrival' ? 45 : -45} 12 12)`)
+    svg.append(path)
+    return svg
+  }
+
+  function flightAwareUrl(airlineCode, flightNumber) {
+    const icao = FF.AIRLINE_ICAO[airlineCode]
+    return icao ? `https://www.flightaware.com/live/flight/${icao}${flightNumber}` : null
+  }
+
+  function timeHelpers(timeZone) {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    const partsOf = (ms) => Object.fromEntries(parts.formatToParts(new Date(ms)).map((x) => [x.type, x.value]))
+    const offsetMs = (utcMs) => {
+      const p = partsOf(utcMs)
+      return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(utcMs / 1000) * 1000
+    }
+    // Local midnight on or after the given instant.
+    const nextMidnight = (utcMs) => {
+      const p = partsOf(utcMs)
+      let guess = Date.UTC(+p.year, +p.month - 1, +p.day)
+      guess -= offsetMs(guess)
+      if (guess < utcMs) {
+        guess = Date.UTC(+p.year, +p.month - 1, +p.day + 1)
+        guess -= offsetMs(guess)
+      }
+      return guess
+    }
+    // [start, end] of the local day `index` days from today. Walks midnight to midnight so a
+    // 23- or 25-hour DST day still lands on the right boundaries.
+    const dayWindow = (index, nowMs = Date.now()) => {
+      let start = nextMidnight(nowMs - 86400_000 + 1)
+      for (let i = 0; i < index; i++) start = nextMidnight(start + 1000)
+      return [start, nextMidnight(start + 1000)]
+    }
+    return {
+      dayWindow,
+      time: new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }),
+      dayLong: new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' }),
+      dayShort: new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }),
+    }
+  }
+
+  function dayLabel(t, index, nowMs = Date.now()) {
+    const [start] = t.dayWindow(index, nowMs)
+    const noon = new Date(start + 12 * 3600_000)
+    if (index === 0) return `Today, ${t.dayShort.format(noon)}`
+    if (index === 1) return `Tomorrow, ${t.dayShort.format(noon)}`
+    return t.dayLong.format(noon)
+  }
+
+  // Options for one modal group: what's on the shown day, plus anything already selected
+  // (from a shared link, say) that isn't flying that day, so it can still be unchecked.
+  function optionsFor(rows, keyOf, labelOf, selected) {
+    const map = new Map()
+    for (const f of rows) {
+      const key = keyOf(f)
+      if (key && !map.has(key)) map.set(key, labelOf(f))
+    }
+    if (selected) for (const key of selected) if (!map.has(key)) map.set(key, `${key} (not on this day)`)
+    return [...map].map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label))
+  }
+
+  const GROUPS = [
+    { id: 'dirs', title: 'Direction', chip: (n) => `${n} only`, keyOf: FF.dirKey, labelOf: (f) => (f.type === 'arrival' ? 'Arrivals' : 'Departures') },
+    { id: 'airlines', title: 'Airlines', chip: (n) => `Airlines: ${n}`, keyOf: (f) => f.airlineCode, labelOf: (f) => `${f.airline} (${f.airlineCode})` },
+    { id: 'cities', title: 'Cities', chip: (n) => `Cities: ${n}`, keyOf: FF.cityKey, labelOf: (f) => (f.cityCode ? `${f.city} (${f.cityCode})` : f.city) },
+  ]
+
+  function mount(section, opts) {
+    const t = timeHelpers(opts.timeZone)
+    const getJson = opts.getJson
+    const s = { dayIndex: 0, data: null, filters: FF.parseFilterParams(location.search), seq: 0, error: null }
+
+    // ---- DOM ----
+    const sub = el('p', { class: 'sub', 'aria-live': 'polite', text: 'Loading…' })
+    const head = el('div', { class: 'card-head' }, el('div', {}, el('h2', { text: 'Flight board' }), sub))
+    let daySelect = null
+    if (opts.dayPicker) {
+      daySelect = el('select', { name: 'day', 'aria-label': 'Day' })
+      head.append(el('label', { class: 'fb-day' }, 'Day ', daySelect))
+    }
+
+    const search = el('input', { type: 'search', name: 'q', class: 'fb-search-input', placeholder: 'Search airline, flight, city', 'aria-label': 'Search flights', autocomplete: 'off', spellcheck: 'false' })
+    search.value = s.filters.q
+    const clearBtn = el('button', { type: 'button', class: 'fb-clear', 'aria-label': 'Clear search', text: '×' })
+    const badge = el('span', { class: 'fb-badge', hidden: true })
+    const filtersBtn = el('button', { type: 'button', class: 'fb-filters-btn', 'aria-haspopup': 'dialog' }, 'Filters', badge)
+    const tools = el('div', { class: 'fb-tools' }, el('div', { class: 'fb-search' }, search, clearBtn), filtersBtn)
+    const chips = el('div', { class: 'fb-chips', hidden: true })
+
+    const cols = {}
+    const colsWrap = el('div', { class: 'flights-cols' })
+    for (const kind of ['arrival', 'departure']) {
+      const label = kind === 'arrival' ? 'Arrivals' : 'Departures'
+      const heading = el('h3', { id: `fb-${kind}-heading` })
+      const table = el('table', { class: 'flights-table', 'aria-labelledby': heading.id })
+      const empty = el('p', { class: 'empty', hidden: true })
+      const col = el('div', { class: 'flights-col' }, heading, el('div', { class: 'table-wrap' }, table), empty)
+      cols[kind] = { kind, label, heading, table, empty, col }
+      colsWrap.append(col)
+    }
+
+    const dialogBody = el('div', { class: 'fb-dialog-body' })
+    const resetBtn = el('button', { type: 'button', class: 'fb-reset', text: 'Reset' })
+    const doneBtn = el('button', { type: 'submit', class: 'fb-done', text: 'Done' })
+    const dialog = el('dialog', { class: 'fb-dialog', 'aria-labelledby': 'fb-dialog-title' },
+      el('form', { method: 'dialog' },
+        el('h3', { id: 'fb-dialog-title', text: 'Filter flights' }),
+        dialogBody,
+        el('div', { class: 'fb-dialog-actions' }, resetBtn, doneBtn)))
+
+    section.replaceChildren(head, tools, chips, colsWrap, dialog)
+
+    // ---- State helpers ----
+    function visibleRows() {
+      if (!s.data) return []
+      const nowMs = Date.now()
+      return s.data.flights.filter((f) => !f.stale && !(s.dayIndex === 0 && f.terminal && nowMs - Date.parse(f.expectedAt) > COMPLETED_AFTER_MS))
+    }
+
+    function writeUrl() {
+      const next = location.pathname + FF.serializeFilterParams(s.filters, location.search) + location.hash
+      if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next)
+    }
+
+    function setGroup(id, value) {
+      s.filters = { ...s.filters, [id]: value }
+      writeUrl()
+      render()
+    }
+
+    // ---- Rendering ----
+    function renderColumn(c, rows, { notPosted, narrowed }) {
+      c.heading.replaceChildren(iconSvg(c.kind), document.createTextNode(` ${c.label} (${rows.length})`))
+      c.table.replaceChildren()
+      if (!rows.length) {
+        c.empty.hidden = false
+        c.empty.replaceChildren()
+        if (notPosted) c.empty.textContent = 'None posted yet.'
+        else if (narrowed) {
+          const clear = el('button', { type: 'button', class: 'linkish', text: 'Clear filters' })
+          clear.addEventListener('click', clearAll)
+          c.empty.append('No flights match these filters. ', clear)
+        } else c.empty.textContent = `No ${c.label.toLowerCase()} ${s.dayIndex === 0 ? 'left today' : 'on this day'}.`
+        return
+      }
+      c.empty.hidden = true
+      const hr = el('tr')
+      for (const col of ['Time', 'Flight', 'City', 'Gate', 'Status']) hr.append(el('th', { scope: 'col', text: col }))
+      const tbody = el('tbody')
+      for (const f of rows) {
+        // Expected time first: that's when the plane actually shows up. The scheduled time
+        // rides along underneath whenever the board has revised it.
+        const timeTd = el('td', { text: t.time.format(new Date(f.expectedAt)) })
+        if (Math.abs(Date.parse(f.expectedAt) - Date.parse(f.scheduledAt)) >= 60_000) {
+          timeTd.append(el('span', { class: 'sched', text: `sched ${t.time.format(new Date(f.scheduledAt))}` }))
+        }
+        const flightLabel = `${f.airline} ${f.flightNumber}`
+        const url = flightAwareUrl(f.airlineCode, f.flightNumber)
+        const flightTd = el('td', {}, url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: flightLabel }) : flightLabel)
+        const statusTd = el('td', { class: STATUS_CLASS[f.status] ?? null, text: f.status || '–' })
+        tbody.append(el('tr', {}, timeTd, flightTd, el('td', { text: f.city }), el('td', { text: f.gate || '–' }), statusTd))
+      }
+      c.table.append(el('thead', {}, hr), tbody)
+    }
+
+    function renderChips(rows) {
+      chips.replaceChildren()
+      let count = 0
+      for (const g of GROUPS) {
+        const sel = s.filters[g.id]
+        if (!sel) continue
+        count++
+        const names = optionsFor(rows, g.keyOf, g.labelOf, sel).filter((o) => sel.has(o.key)).map((o) => o.label.replace(/ \(.*\)$/, ''))
+        const text = g.chip(names.length ? names.join(', ') : 'none')
+        const chip = el('button', { type: 'button', class: 'fb-chip', 'aria-label': `Remove filter ${text}` }, text, el('span', { 'aria-hidden': 'true', text: ' ×' }))
+        chip.addEventListener('click', () => setGroup(g.id, null))
+        chips.append(chip)
+      }
+      if (count > 1 || (count && FF.tokenize(s.filters.q).length)) {
+        const all = el('button', { type: 'button', class: 'linkish', text: 'Clear all' })
+        all.addEventListener('click', clearAll)
+        chips.append(all)
+      }
+      chips.hidden = !chips.childElementCount
+      badge.hidden = !count
+      badge.textContent = count ? String(count) : ''
+    }
+
+    function renderDialog(rows) {
+      dialogBody.replaceChildren()
+      for (const g of GROUPS) {
+        const sel = s.filters[g.id]
+        const options = optionsFor(rows, g.keyOf, g.labelOf, sel)
+        if (g.id === 'dirs') {
+          for (const k of ['A', 'D']) if (!options.some((o) => o.key === k)) options.push({ key: k, label: k === 'A' ? 'Arrivals' : 'Departures' })
+          options.sort((a, b) => a.key.localeCompare(b.key))
+        }
+        const isOn = (key) => !sel || sel.has(key)
+        const allBox = el('input', { type: 'checkbox', name: `${g.id}-all` })
+        allBox.checked = options.every((o) => isOn(o.key))
+        allBox.indeterminate = !allBox.checked && options.some((o) => isOn(o.key))
+        allBox.addEventListener('change', () => setGroup(g.id, allBox.checked ? null : new Set()))
+        const list = el('div', { class: 'fb-options' })
+        for (const o of options) {
+          const box = el('input', { type: 'checkbox', name: g.id, value: o.key })
+          box.checked = isOn(o.key)
+          box.addEventListener('change', () => {
+            const next = new Set(sel ?? options.map((x) => x.key))
+            if (box.checked) next.add(o.key)
+            else next.delete(o.key)
+            // Everything checked is the same as no filter, and keeps the URL clean.
+            setGroup(g.id, options.every((x) => next.has(x.key)) ? null : next)
+          })
+          list.append(el('label', {}, box, ` ${o.label}`))
+        }
+        dialogBody.append(el('fieldset', {}, el('legend', {}, el('label', { class: 'fb-all' }, allBox, ` ${g.title}`)), list))
+      }
+    }
+
+    function render() {
+      const rows = visibleRows()
+      const narrowed = FF.isNarrowed(s.filters)
+      const notPosted = !!s.data && s.dayIndex > 0 && s.data.flights.length === 0
+      const shown = FF.applyFilters(rows, s.filters)
+        .sort((a, b) => Date.parse(a.expectedAt) - Date.parse(b.expectedAt))
+
+      if (s.error) sub.textContent = `Could not load flights (${s.error})`
+      else if (!s.data) sub.textContent = 'Loading…'
+      else if (notPosted) sub.textContent = `Flights for ${dayLabel(t, s.dayIndex).replace(/^Tomorrow, /, 'tomorrow, ')} aren't posted yet. The airport's board only lists today's flights.`
+      else if (narrowed) sub.textContent = `${shown.length} of ${rows.length} flight${rows.length === 1 ? '' : 's'} match.`
+      else sub.textContent = `${rows.length} flight${rows.length === 1 ? '' : 's'} ${s.dayIndex === 0 ? 'today' : `on ${dayLabel(t, s.dayIndex).replace(/^Tomorrow, /, '')}`}.`
+
+      const dirs = s.filters.dirs
+      for (const c of Object.values(cols)) {
+        const key = c.kind === 'arrival' ? 'A' : 'D'
+        c.col.hidden = !!dirs && !dirs.has(key) && dirs.size > 0
+        if (!s.data) continue
+        renderColumn(c, shown.filter((f) => f.type === c.kind), { notPosted, narrowed })
+      }
+      clearBtn.hidden = !search.value
+      renderChips(rows)
+      if (dialog.open) renderDialog(rows)
+    }
+
+    function clearAll() {
+      s.filters = FF.emptyFilters()
+      search.value = ''
+      writeUrl()
+      render()
+    }
+
+    function fillDays() {
+      if (!daySelect) return
+      const keep = String(s.dayIndex)
+      daySelect.replaceChildren(...Array.from({ length: DAYS }, (_, i) => new Option(dayLabel(t, i), String(i))))
+      daySelect.value = keep
+    }
+
+    async function load() {
+      const seq = ++s.seq
+      const [since, until] = t.dayWindow(s.dayIndex)
+      try {
+        const data = await getJson(`api/flights?since=${Math.floor(since / 1000)}&until=${Math.floor(until / 1000)}`)
+        if (seq !== s.seq) return
+        s.data = data
+        s.error = null
+        opts.onData?.(data, s.dayIndex)
+      } catch (err) {
+        if (seq !== s.seq) return
+        s.error = err.message
+      }
+      fillDays()
+      render()
+    }
+
+    // ---- Events ----
+    let searchTimer
+    search.addEventListener('input', () => {
+      clearBtn.hidden = !search.value
+      clearTimeout(searchTimer)
+      searchTimer = setTimeout(() => {
+        s.filters = { ...s.filters, q: search.value }
+        writeUrl()
+        render()
+      }, SEARCH_DEBOUNCE_MS)
+    })
+    clearBtn.addEventListener('click', () => {
+      search.value = ''
+      s.filters = { ...s.filters, q: '' }
+      writeUrl()
+      render()
+      search.focus()
+    })
+    filtersBtn.addEventListener('click', () => {
+      renderDialog(visibleRows())
+      dialog.showModal()
+    })
+    resetBtn.addEventListener('click', () => {
+      s.filters = { ...FF.emptyFilters(), q: s.filters.q }
+      writeUrl()
+      render()
+    })
+    // A click on the backdrop lands on the dialog element itself.
+    dialog.addEventListener('click', (ev) => { if (ev.target === dialog) dialog.close() })
+    daySelect?.addEventListener('change', () => api.setDay(Number(daySelect.value)))
+
+    const api = {
+      setDay(index) {
+        const next = Math.max(0, Math.min(DAYS - 1, Number(index) || 0))
+        if (next === s.dayIndex) return
+        s.dayIndex = next
+        s.data = null
+        s.error = null
+        if (daySelect) daySelect.value = String(next)
+        render()
+        load()
+      },
+      refresh: load,
+      get dayIndex() { return s.dayIndex },
+    }
+    fillDays()
+    render()
+    load()
+    return api
+  }
+
+  globalThis.FlightBoard = { mount, DAYS }
+})()

@@ -296,6 +296,7 @@ async function flightsPayload(db: ParkingStore, url: URL) {
         airlineCode: r.airline_code,
         flightNumber: r.flight_number,
         city: r.city,
+        cityCode: r.city_code,
         scheduledAt: isoFromEpochSeconds(r.scheduled_ts),
         expectedAt: isoFromEpochSeconds(expectedTs),
         gate: r.gate,

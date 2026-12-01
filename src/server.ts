@@ -4,7 +4,7 @@ import { readFile, stat } from 'node:fs/promises'
 import http from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { handleApi } from './api.ts'
-import { stampAssetUrls, VERSIONED_ASSETS } from './assets.ts'
+import { STAMPED_PAGES, stampAssetUrls, VERSIONED_ASSETS } from './assets.ts'
 import { nodePaths } from './node-paths.ts'
 import type { ParkingStore } from './store.ts'
 
@@ -31,10 +31,10 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown, heade
 }
 
 // Built once per process: a deploy is always a restart. See assets.ts for why the stamp exists.
-let indexHtml: Promise<string> | null = null
+const stampedPages = new Map<string, Promise<string>>()
 
-async function buildIndexHtml(root: string): Promise<string> {
-  const html = await readFile(join(root, 'index.html'), 'utf8')
+async function buildPageHtml(root: string, file: string): Promise<string> {
+  const html = await readFile(join(root, file), 'utf8')
   const hashes: Record<string, string> = {}
   for (const asset of VERSIONED_ASSETS) {
     hashes[asset] = createHash('sha256').update(await readFile(join(root, asset))).digest('hex').slice(0, 10)
@@ -44,10 +44,15 @@ async function buildIndexHtml(root: string): Promise<string> {
 
 async function serveStatic(pathname: string, res: http.ServerResponse): Promise<void> {
   const root = resolve(nodePaths.publicDir)
-  if (pathname === '/' || pathname === '/index.html') {
+  const page = STAMPED_PAGES[pathname]
+  if (page) {
     // Reset on failure so one bad read (say, mid-deploy) doesn't wedge the page until restart.
-    indexHtml ??= buildIndexHtml(root).catch((err) => { indexHtml = null; throw err })
-    const html = await indexHtml
+    let pending = stampedPages.get(page)
+    if (!pending) {
+      pending = buildPageHtml(root, page).catch((err) => { stampedPages.delete(page); throw err })
+      stampedPages.set(page, pending)
+    }
+    const html = await pending
     res.writeHead(200, {
       'content-type': MIME['.html'],
       'content-length': Buffer.byteLength(html),

@@ -1,6 +1,6 @@
 # Flight board: follow the When day, plus search and filters
 
-Status: draft, waiting on review. 2026-11-30.
+Status: approved 2026-12-01, built on `feat/flight-board-filters`.
 
 ## Goal
 
@@ -84,10 +84,35 @@ Example: `united UA123` matches United flight 123: `united` by substring, `UA123
 - `public/flight-filter.js`: pure functions (`normalize`, `matchesQuery`, `applyFilters`,
   `parseFilterParams`, `serializeFilterParams`). Attaches to `globalThis.FlightFilter` so the classic
   `app.js` script and a Node test can both load it.
+- `public/flight-board.js`: the board itself (fetch, render, search box, modal, chips). Mounted by
+  `app.js` on the parking page and by `flights.js` on the flights page.
 - `test/flight-filter.test.ts` run by Node's built-in `node --test`. New `"test"` script in
   `package.json`. No new dependencies.
 - Test cases include: `united UA123`, `ua 123`, `ual123`, `pheonix`, `sf`, `vegas delta`, empty query,
   URL round-trip, unknown URL values.
+
+## 7. Flights-only site at around805.com/sba-flights
+
+Added 2026-12-01. The same board, on its own page, served by the same Worker and D1.
+
+- `public/flights.html` + `public/flights.js`: header, a "Checked N min ago" line, the board with
+  its own Day picker (today plus the next 6 days), an About the data note, a link back to parking.
+- Worker: a second zone route `around805.com/sba-flights*` and a `FLIGHTS_BASE_PATH` var. Under that
+  prefix the Worker serves only an allowlist: the page, `api/flights`, `style.css` and the three
+  flight scripts. Everything else is a 404, so it never turns into a second copy of the parking site.
+- The edge cache keys API responses on the API path, so both sites share one cached copy.
+- The parking page keeps its board and links to the flights page.
+- Before it goes live: around805.com's catch-all redirect to gutentag.world needs a `/sba-flights`
+  exception, same as `/sba-parking` has.
+
+### Moving to its own repo later
+
+Not needed yet. One Worker, one D1, one cron is the cheapest shape while both sites share the
+flights table. Split when the flights site needs its own data (more airports, schedules, its own
+API) or its own deploy pace. The pieces are already separate: `flight-filter.js`, `flight-board.js`,
+`flights.html`/`flights.js`, `flights-source.ts`/`flights-poller.ts`, and the `flights` table. A
+split means a new `sba-flights` Worker that owns the flights poller and table (moved to its own D1),
+and the parking page reads flights from that Worker's API instead of its own.
 
 ## Out of scope
 

@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
     "worker:dev": "wrangler dev --test-scheduled",
     "worker:deploy": "wrangler deploy",
-    "worker:rebuild-rollup": "node --disable-warning=ExperimentalWarning src/print-sql.ts rebuildRollup > .wrangler/rebuild-rollup.sql && wrangler d1 execute sba-parking --remote --file .wrangler/rebuild-rollup.sql"
+    "worker:rebuild-rollup": "node --disable-warning=ExperimentalWarning src/print-sql.ts rebuildRollup > .wrangler/rebuild-rollup.sql && wrangler d1 execute sba-parking --remote --file .wrangler/rebuild-rollup.sql",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261125.1",

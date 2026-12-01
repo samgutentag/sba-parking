@@ -1,9 +1,10 @@
 // Cloudflare Worker entry: the same API and page as server.ts, plus the two pollers as Cron
 // Triggers instead of timer loops. Served under BASE_PATH (e.g. /sba-parking) on a zone route,
-// and also unprefixed, which is how `wrangler dev` serves it locally.
+// and also unprefixed, which is how `wrangler dev` serves it locally. A second, flights-only
+// site lives under FLIGHTS_BASE_PATH (e.g. /sba-flights) and exposes just the flight board.
 
 import { handleApi, type ApiResult } from './api.ts'
-import { stampAssetUrls, VERSIONED_ASSETS } from './assets.ts'
+import { STAMPED_PAGES, stampAssetUrls, VERSIONED_ASSETS } from './assets.ts'
 import { config } from './config.ts'
 import { D1Store } from './d1-store.ts'
 import { pollFlightsOnce } from './flights-poller.ts'
@@ -15,7 +16,14 @@ interface Env {
   DB: D1Database
   ASSETS: Fetcher
   BASE_PATH?: string
+  FLIGHTS_BASE_PATH?: string
 }
+
+// Everything the flights-only site serves. Kept to an allowlist so it never grows into a second
+// copy of the parking site, and so this list is the whole of what a future sba-flights repo
+// would need to carry over.
+const FLIGHTS_PAGE = '/flights.html'
+const FLIGHTS_SITE_PATHS = new Set(['/api/flights', '/style.css', '/flight-filter.js', '/flight-board.js', '/flights.js'])
 
 // Must match [triggers] crons in wrangler.toml. One trigger runs both pollers: two triggers on
 // the same schedule would be indistinguishable in controller.cron.
@@ -82,7 +90,9 @@ async function serveApi(env: Env, path: string, url: URL, ctx: ExecutionContext)
   }
   // The Cache API is a no-op on workers.dev, so caching only takes effect on the zone route.
   const cache = caches.default
-  const cacheKey = new Request(url.toString(), { method: 'GET' })
+  // Keyed on the API path, not the full URL, so /sba-parking/api/flights and
+  // /sba-flights/api/flights share one cached copy and one D1 read.
+  const cacheKey = new Request(`${url.origin}/__api${path}${url.search}`, { method: 'GET' })
   const hit = await cache.match(cacheKey)
   const fromCache = (res: Response, stale: boolean): Response => {
     const out = new Response(res.body, res)
@@ -113,7 +123,7 @@ async function serveApi(env: Env, path: string, url: URL, ctx: ExecutionContext)
   return res
 }
 
-let indexHtml: Promise<string> | null = null
+const stampedPages = new Map<string, Promise<string>>()
 
 async function sha256Prefix(res: Response): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', await res.arrayBuffer())
@@ -121,9 +131,9 @@ async function sha256Prefix(res: Response): Promise<string> {
 }
 
 // Same stamping as server.ts, built once per isolate. A deploy always starts fresh isolates.
-async function buildIndexHtml(env: Env, origin: string): Promise<string> {
-  const page = await env.ASSETS.fetch(new URL('/index.html', origin))
-  if (!page.ok) throw new Error(`index.html -> HTTP ${page.status}`)
+async function buildPageHtml(env: Env, origin: string, file: string): Promise<string> {
+  const page = await env.ASSETS.fetch(new URL(`/${file}`, origin))
+  if (!page.ok) throw new Error(`${file} -> HTTP ${page.status}`)
   const hashes: Record<string, string> = {}
   for (const asset of VERSIONED_ASSETS) {
     const res = await env.ASSETS.fetch(new URL(`/${asset}`, origin))
@@ -134,12 +144,17 @@ async function buildIndexHtml(env: Env, origin: string): Promise<string> {
 }
 
 async function serveStatic(env: Env, path: string, request: Request, url: URL): Promise<Response> {
-  if (path === '/' || path === '/index.html') {
-    indexHtml ??= buildIndexHtml(env, url.origin).catch((err) => {
-      indexHtml = null
-      throw err
-    })
-    return new Response(request.method === 'HEAD' ? null : await indexHtml, {
+  const file = STAMPED_PAGES[path]
+  if (file) {
+    let html = stampedPages.get(file)
+    if (!html) {
+      html = buildPageHtml(env, url.origin, file).catch((err) => {
+        stampedPages.delete(file)
+        throw err
+      })
+      stampedPages.set(file, html)
+    }
+    return new Response(request.method === 'HEAD' ? null : await html, {
       headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
     })
   }
@@ -205,8 +220,14 @@ export default {
       return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
     }
     const url = new URL(request.url)
-    const path = routePath(url, env.BASE_PATH ?? '')
+    const flightsBase = env.FLIGHTS_BASE_PATH ?? ''
+    const flightsSite = !!flightsBase && (url.pathname === flightsBase || url.pathname.startsWith(`${flightsBase}/`))
+    let path = routePath(url, flightsSite ? flightsBase : env.BASE_PATH ?? '')
     if (path instanceof Response) return path
+    if (flightsSite) {
+      if (path === '/' || path === '/index.html') path = FLIGHTS_PAGE
+      else if (!FLIGHTS_SITE_PATHS.has(path)) return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain' } })
+    }
     const usageKey = request.method === 'GET' ? usageKeyFor(path) : null
     if (usageKey) recordUsage(env.DB, usageKey, ctx)
     try {
