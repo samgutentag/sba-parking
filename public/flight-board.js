@@ -8,6 +8,10 @@
   const FF = globalThis.FlightFilter
 
   const DAYS = 7
+  // The airport's board lists tomorrow's flights starting mid-afternoon the day before (2 to
+  // 3 PM in our stored history) and never anything further out, so the flights page only
+  // offers Today and Tomorrow.
+  const PICKER_DAYS = 2
   // `terminal` comes from the server (departed, arrived, canceled: a confirmed outcome). On
   // today's board, one of these drops off 30 minutes past its expected time.
   const COMPLETED_AFTER_MS = 30 * 60_000
@@ -112,10 +116,15 @@
     // ---- DOM ----
     const sub = el('p', { class: 'sub', 'aria-live': 'polite', text: 'Loading…' })
     const head = el('div', { class: 'card-head' }, el('div', {}, el('h2', { text: 'Flight board' }), sub))
-    let daySelect = null
+    let dayGroup = null
     if (opts.dayPicker) {
-      daySelect = el('select', { name: 'day', 'aria-label': 'Day' })
-      head.append(el('label', { class: 'fb-day' }, 'Day ', daySelect))
+      dayGroup = el('div', { class: 'seg fb-days', role: 'group', 'aria-label': 'Day' })
+      for (let i = 0; i < PICKER_DAYS; i++) {
+        const b = el('button', { type: 'button', 'data-day': String(i), text: i === 0 ? 'Today' : 'Tomorrow' })
+        b.addEventListener('click', () => api.setDay(i))
+        dayGroup.append(b)
+      }
+      head.append(dayGroup)
     }
 
     const search = el('input', { type: 'search', name: 'q', class: 'fb-search-input', placeholder: 'Search airline, flight, city', 'aria-label': 'Search flights', autocomplete: 'off', spellcheck: 'false' })
@@ -272,7 +281,11 @@
 
       if (s.error) sub.textContent = `Could not load flights (${s.error})`
       else if (!s.data) sub.textContent = 'Loading…'
-      else if (notPosted) sub.textContent = `Flights for ${dayLabel(t, s.dayIndex).replace(/^Tomorrow, /, 'tomorrow, ')} aren't posted yet. The airport's board only lists today's flights.`
+      else if (notPosted) {
+        sub.textContent = s.dayIndex === 1
+          ? "Tomorrow's flights aren't posted yet. The airport usually starts listing them around 2 to 3 PM."
+          : `Flights for ${dayLabel(t, s.dayIndex)} aren't posted yet. The airport lists each day's flights starting the afternoon before.`
+      }
       else if (narrowed) sub.textContent = `${shown.length} of ${rows.length} flight${rows.length === 1 ? '' : 's'} match.`
       else sub.textContent = `${rows.length} flight${rows.length === 1 ? '' : 's'} ${s.dayIndex === 0 ? 'today' : `on ${dayLabel(t, s.dayIndex).replace(/^Tomorrow, /, '')}`}.`
 
@@ -302,10 +315,12 @@
     }
 
     function fillDays() {
-      if (!daySelect) return
-      const keep = String(s.dayIndex)
-      daySelect.replaceChildren(...Array.from({ length: DAYS }, (_, i) => new Option(dayLabel(t, i), String(i))))
-      daySelect.value = keep
+      if (!dayGroup) return
+      for (const b of dayGroup.querySelectorAll('button')) {
+        const i = Number(b.dataset.day)
+        b.setAttribute('aria-pressed', String(i === s.dayIndex))
+        b.title = dayLabel(t, i)
+      }
     }
 
     async function load() {
@@ -354,7 +369,6 @@
     })
     // A click on the backdrop lands on the dialog element itself.
     dialog.addEventListener('click', (ev) => { if (ev.target === dialog) dialog.close() })
-    daySelect?.addEventListener('change', () => api.setDay(Number(daySelect.value)))
 
     const api = {
       setDay(index) {
@@ -363,7 +377,7 @@
         s.dayIndex = next
         s.data = null
         s.error = null
-        if (daySelect) daySelect.value = String(next)
+        fillDays()
         render()
         load()
       },

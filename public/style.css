@@ -582,3 +582,4 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
   .head-right .source-line { display: block; text-align: left; font-size: 13px; }
   .park-btn { flex: none; font-size: 13px; padding: 5px 10px; }
 }
+.fb-days { font-size: 13px; }
