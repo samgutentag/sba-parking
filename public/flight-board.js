@@ -12,9 +12,17 @@
   // 3 PM in our stored history) and never anything further out, so the flights page only
   // offers Today and Tomorrow.
   const PICKER_DAYS = 2
-  // `terminal` comes from the server (departed, arrived, canceled: a confirmed outcome). On
-  // today's board, one of these drops off 30 minutes past its expected time.
-  const COMPLETED_AFTER_MS = 30 * 60_000
+  // Flights stay on the board all day, so the evening board still shows the whole day. A flight
+  // the airport has finished with shows its outcome: the board's own Arrived/Departed/Canceled
+  // when it posted one, or, when the board just dropped it past its expected time (`stale`, how
+  // most flights end), Landed or Departed.
+  function finalStatus(f) {
+    if (f.status === 'Canceled') return 'Canceled'
+    if (f.status === 'Arrived') return 'Landed'
+    if (f.status === 'Departed') return 'Departed'
+    if (f.stale) return f.type === 'arrival' ? 'Landed' : 'Departed'
+    return null
+  }
   const STATUS_CLASS = { Delayed: 'status-delayed', Early: 'status-early', Canceled: 'status-canceled' }
   const SEARCH_DEBOUNCE_MS = 150
 
@@ -171,8 +179,7 @@
     // ---- State helpers ----
     function visibleRows() {
       if (!s.data) return []
-      const nowMs = Date.now()
-      return s.data.flights.filter((f) => !f.stale && !(s.dayIndex === 0 && f.terminal && nowMs - Date.parse(f.expectedAt) > COMPLETED_AFTER_MS))
+      return s.data.flights
     }
 
     function writeUrl() {
@@ -198,7 +205,7 @@
           const clear = el('button', { type: 'button', class: 'linkish', text: 'Clear filters' })
           clear.addEventListener('click', clearAll)
           c.empty.append('No flights match these filters. ', clear)
-        } else c.empty.textContent = `No ${c.label.toLowerCase()} ${s.dayIndex === 0 ? 'left today' : 'on this day'}.`
+        } else c.empty.textContent = `No ${c.label.toLowerCase()} ${s.dayIndex === 0 ? 'today' : 'on this day'}.`
         return
       }
       c.empty.hidden = true
@@ -215,7 +222,9 @@
         const flightLabel = `${f.airline} ${f.flightNumber}`
         const url = flightAwareUrl(f.airlineCode, f.flightNumber)
         const flightTd = el('td', {}, url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: flightLabel }) : flightLabel)
-        const statusTd = el('td', { class: STATUS_CLASS[f.status] ?? null, text: f.status || '–' })
+        const done = finalStatus(f)
+        const shownStatus = done ?? f.status
+        const statusTd = el('td', { class: STATUS_CLASS[shownStatus] ?? null, text: shownStatus || '–' })
         const code = FF.cityCodeOf(f)
         const cityTd = el('td', { class: 'fb-city' }, f.city, code ? el('span', { class: 'fb-code', text: ` ${code}` }) : '')
         // "Gate" is spelled out only in the two-line phone layout, where the column header is hidden.
@@ -223,7 +232,7 @@
         timeTd.className = 'fb-time'
         flightTd.className = 'fb-flight'
         statusTd.classList.add('fb-status')
-        tbody.append(el('tr', {}, timeTd, flightTd, cityTd, gateTd, statusTd))
+        tbody.append(el('tr', { class: done && done !== 'Canceled' ? 'fb-row-done' : null }, timeTd, flightTd, cityTd, gateTd, statusTd))
       }
       c.table.append(el('thead', {}, hr), tbody)
     }
