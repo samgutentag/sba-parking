@@ -1,6 +1,7 @@
 // The flights page's day timeline: one flat line for the day, every flight a 🛬 or 🛫 on its
-// own curved path. Arrivals glide down from the upper left and touch the line at their expected
-// time; departures leave the line at theirs and climb away to the right. Path length and height
+// own curved path. Arrivals live above the line: they glide down from the upper left and touch
+// it at their expected time. Departures live below it, mirrored: they leave the line at theirs
+// and curve away down and to the right. Keeping the two on opposite sides halves the clutter. Path length and height
 // scale with the straight-line distance to the other airport (airports.js), so a Chicago flight
 // is a long, high arc and a Los Angeles hop is a short, low one. Only the times on the line are
 // real; where a plane sits along its path between those is an estimate from distance.
@@ -14,16 +15,16 @@
   const Airports = globalThis.Airports
   const NS = 'http://www.w3.org/2000/svg'
 
-  const HEIGHT = 230
-  const AXIS_Y = 196
-  const PAD_X = 18
-  const MIN_WIDTH = 1080 // ~44 px an hour; narrower screens scroll the timeline sideways
+  const HEIGHT = 300
+  const AXIS_Y = 146
+  const PAD_X = 12
+  const LABEL_Y = HEIGHT - 4 // hour labels sit along the bottom edge, clear of the paths
   const TICK_MS = 30_000
   const PLAY_DAY_MS = 30_000 // Play runs a whole day in this long
   // Block time from distance: ~30 min of taxi, climb and descent plus ~450 mph in cruise.
   // Only used to draw the path, never shown as a time.
   const minutesFor = (miles) => (miles === null ? 60 : 30 + miles / 7.5)
-  const riseFor = (miles) => 38 + Math.min(1, (miles ?? 300) / 1800) * 128
+  const riseFor = (miles) => 26 + Math.min(1, (miles ?? 300) / 1800) * 98
 
   function svg(tag, attrs = {}) {
     const node = document.createElementNS(NS, tag)
@@ -75,7 +76,7 @@
     section.replaceChildren(head, wrap, scrub)
 
     // viewMs null means live: follow the real clock.
-    const s = { rows: [], window: null, planes: [], scrolledToNow: false, width: 0, active: null, viewMs: null, playing: false, raf: 0 }
+    const s = { rows: [], window: null, planes: [], width: 0, active: null, viewMs: null, playing: false, raf: 0 }
 
     const viewNow = () => s.viewMs ?? Date.now()
     const inDay = (ms) => s.window && ms >= s.window[0] && ms <= s.window[1]
@@ -93,7 +94,7 @@
       const rise = riseFor(miles)
       const arrival = f.type === 'arrival'
       const from = arrival ? { t: t - dur, y: AXIS_Y - rise } : { t, y: AXIS_Y }
-      const to = arrival ? { t, y: AXIS_Y } : { t: t + dur, y: AXIS_Y - rise }
+      const to = arrival ? { t, y: AXIS_Y } : { t: t + dur, y: AXIS_Y + rise }
       return { f, code, miles, arrival, from, to }
     }
 
@@ -118,14 +119,16 @@
       const ahead = bezier(plane.curve, Math.min(1, p + 0.02))
       const behind = bezier(plane.curve, Math.max(0, p - 0.02))
       const slope = (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI
-      const baked = g.arrival ? 30 : -30
       const onGround = (g.arrival && p >= 1) || (!g.arrival && p <= 0)
       const gone = !g.arrival && p >= 1
       const waiting = g.arrival && p <= 0
+      // Departures below the line travel downward, which no takeoff glyph can face, so they
+      // stay upright; arrivals tilt a little on top of the 🛬 glyph's own 30° descent.
+      const tilt = g.arrival && !onGround && !waiting ? Math.max(-20, Math.min(20, slope - 30)) : 0
       return {
         px: pt.x,
         py: pt.y,
-        rotate: onGround || gone || waiting ? 0 : Math.max(-25, Math.min(25, slope - baked)),
+        rotate: tilt,
         state: gone ? 'gone' : waiting ? 'waiting' : onGround ? 'ground' : 'air',
       }
     }
@@ -142,7 +145,7 @@
         miles !== null ? el('div', 'tl-callout-miles', `${miles.toLocaleString()} mi straight line`) : '',
       )
       callout.hidden = false
-      const left = plane.pos.px - scroller.scrollLeft
+      const left = plane.pos.px
       const maxLeft = wrap.clientWidth - callout.offsetWidth - 4
       callout.style.left = `${Math.max(4, Math.min(maxLeft, left - callout.offsetWidth / 2))}px`
       callout.style.top = `${Math.max(4, plane.pos.py - callout.offsetHeight - 16)}px`
@@ -190,18 +193,9 @@
       renderScrub()
     }
 
-    // Keeps the "now" line in view while scrubbing or playing on a narrow screen.
-    function followNow() {
-      if (scroller.scrollWidth <= scroller.clientWidth) return
-      const nowX = x(viewNow())
-      const left = scroller.scrollLeft, right = left + scroller.clientWidth
-      if (nowX < left + 40 || nowX > right - 40) scroller.scrollLeft = Math.max(0, nowX - scroller.clientWidth / 3)
-    }
-
     function setView(ms) {
       s.viewMs = ms
       positionPlanes()
-      followNow()
     }
 
     function stop() {
@@ -237,26 +231,35 @@
         return
       }
       section.hidden = false
-      s.width = Math.max(MIN_WIDTH, scroller.clientWidth || MIN_WIDTH)
+      // Always exactly the card's width: the whole day fits, nothing scrolls sideways.
+      s.width = Math.max(240, scroller.clientWidth || 600)
+      const narrow = s.width < 640
       const [start, end] = s.window
-      const root = svg('svg', { width: s.width, height: HEIGHT, viewBox: `0 0 ${s.width} ${HEIGHT}`, class: 'tl-svg', role: 'img', 'aria-label': `Timeline of ${s.rows.length} flights. The table below lists the same flights.` })
+      const root = svg('svg', { width: s.width, height: HEIGHT, viewBox: `0 0 ${s.width} ${HEIGHT}`, class: `tl-svg${narrow ? ' is-narrow' : ''}`, role: 'img', 'aria-label': `Timeline of ${s.rows.length} flights. The table below lists the same flights.` })
       const clip = svg('clipPath', { id: 'tl-day' })
       clip.append(svg('rect', { x: PAD_X, y: 0, width: s.width - PAD_X * 2, height: HEIGHT }))
       root.append(clip)
 
-      // Hour ticks every 3 hours, labeled under the line.
+      // Faint hour gridlines (every 3 h, every 6 h when narrow), labeled along the bottom edge.
+      const step = narrow ? 6 : 3
       const ticks = svg('g', { class: 'tl-ticks' })
-      for (let h = 0; h <= 24; h += 3) {
+      for (let h = 0; h <= 24; h += step) {
         const ms = start + (h / 24) * (end - start)
         const tx = x(ms)
-        ticks.append(svg('line', { x1: tx, x2: tx, y1: AXIS_Y, y2: AXIS_Y + 5 }))
-        if (h < 24) {
-          const label = svg('text', { x: tx, y: AXIS_Y + 18, 'text-anchor': h === 0 ? 'start' : 'middle' })
+        ticks.append(svg('line', { x1: tx, x2: tx, y1: 16, y2: LABEL_Y - 12 }))
+        if (h > 0 && h < 24) {
+          const label = svg('text', { x: tx, y: LABEL_Y, 'text-anchor': 'middle' })
           label.textContent = hourFmt.format(new Date(ms + 60_000)).replace(' ', '').toLowerCase()
           ticks.append(label)
         }
       }
-      root.append(ticks, svg('line', { class: 'tl-axis', x1: PAD_X, x2: s.width - PAD_X, y1: AXIS_Y, y2: AXIS_Y }))
+      const sides = svg('g', { class: 'tl-sides' })
+      const arrLabel = svg('text', { x: PAD_X, y: 14 })
+      arrLabel.textContent = '🛬 Arrivals'
+      const depLabel = svg('text', { x: PAD_X, y: LABEL_Y - 16 })
+      depLabel.textContent = '🛫 Departures'
+      sides.append(arrLabel, depLabel)
+      root.append(ticks, sides, svg('line', { class: 'tl-axis', x1: PAD_X, x2: s.width - PAD_X, y1: AXIS_Y, y2: AXIS_Y }))
 
       const paths = svg('g', { class: 'tl-slopes', 'clip-path': 'url(#tl-day)' })
       const planes = svg('g', { class: 'tl-planes' })
@@ -293,19 +296,13 @@
       }
 
       s.nowLine = svg('g', { class: 'tl-now' })
-      s.nowLine.append(svg('line', { x1: 0, x2: 0, y1: 14, y2: AXIS_Y + 6 }))
-      s.nowLabel = svg('text', { x: 0, y: 10, 'text-anchor': 'middle' })
+      s.nowLine.append(svg('line', { x1: 0, x2: 0, y1: 24, y2: LABEL_Y - 12 }))
+      s.nowLabel = svg('text', { x: 0, y: 20, 'text-anchor': 'middle' })
       s.nowLine.append(s.nowLabel)
 
       root.append(paths, s.nowLine, planes)
       scroller.replaceChildren(root)
       positionPlanes()
-
-      // Open on "now" the first time, so a phone lands on the part of the day that matters.
-      if (!s.scrolledToNow && scroller.scrollWidth > scroller.clientWidth) {
-        scroller.scrollLeft = Math.max(0, x(viewNow()) - scroller.clientWidth / 3)
-        s.scrolledToNow = true
-      }
     }
 
     // ---- Events ----
@@ -321,11 +318,10 @@
       setView(null)
     })
     document.addEventListener('click', (ev) => { if (s.active && !callout.contains(ev.target)) hideCallout() })
-    scroller.addEventListener('scroll', () => { if (s.active) showCallout(s.active) })
     let resizeTimer
     new ResizeObserver(() => {
       clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(() => { if (scroller.clientWidth && Math.max(MIN_WIDTH, scroller.clientWidth) !== s.width) render() }, 120)
+      resizeTimer = setTimeout(() => { if (scroller.clientWidth && scroller.clientWidth !== s.width) render() }, 120)
     }).observe(wrap)
     setInterval(() => {
       if (document.visibilityState === 'visible' && s.planes.length && s.viewMs === null) positionPlanes()
@@ -341,7 +337,6 @@
           stop()
           // Today follows the clock; another day starts at its first minute.
           s.viewMs = inDay(Date.now()) ? null : window[0]
-          s.scrolledToNow = false
         }
         render()
       },
