@@ -90,8 +90,7 @@
     const scrub = el('div', 'tl-scrub')
     scrub.append(playBtn, range, clock, liveBtn)
 
-    const note = el('p', 'sky-note', 'Times at SBA are the airport board\'s. Positions in between are estimated from distance.')
-    section.replaceChildren(head, stage, scrub, note)
+    section.replaceChildren(head, stage, scrub)
 
     // viewMs null means live: follow the real clock.
     const s = { models: [], window: null, dayIndex: 0, viewMs: null, playing: false, raf: 0, active: null, tab: 'map' }
