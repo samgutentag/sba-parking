@@ -589,3 +589,13 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
   /* Room for two lines either way, so switching Today/Tomorrow doesn't shove the page down. */
   .sky .card-head .sub { min-height: 2.9em; }
 }
+.fb-dir-tabs { display: none; }
+@media (max-width: 560px) {
+  /* One column at a time behind a tab bar, instead of a long arrivals list then departures. */
+  .fb-dir-tabs { display: flex; width: 100%; margin: 0 0 10px; }
+  .fb-dir-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 7px 8px; font-size: 14px; }
+  .fb-dir-tabs button[aria-pressed="true"] .flight-icon path { fill: currentColor; }
+  .flights-cols[data-show="arrival"] .flights-col[data-kind="departure"],
+  .flights-cols[data-show="departure"] .flights-col[data-kind="arrival"] { display: none; }
+  .flights-col h3 { display: none; }
+}

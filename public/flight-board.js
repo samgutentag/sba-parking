@@ -136,14 +136,24 @@
     const chips = el('div', { class: 'fb-chips', hidden: true })
 
     const cols = {}
-    const colsWrap = el('div', { class: 'flights-cols' })
+    const colsWrap = el('div', { class: 'flights-cols', 'data-show': 'arrival' })
+    // Phones get a tab bar and one column at a time; wider screens show both side by side and
+    // CSS hides the bar.
+    const dirTabs = el('div', { class: 'seg fb-dir-tabs', role: 'group', 'aria-label': 'Arrivals or departures' })
     for (const kind of ['arrival', 'departure']) {
       const label = kind === 'arrival' ? 'Arrivals' : 'Departures'
       const heading = el('h3', { id: `fb-${kind}-heading` })
       const table = el('table', { class: 'flights-table', 'aria-labelledby': heading.id })
       const empty = el('p', { class: 'empty', hidden: true })
       const col = el('div', { class: 'flights-col' }, heading, el('div', { class: 'table-wrap' }, table), empty)
-      cols[kind] = { kind, label, heading, table, empty, col }
+      col.dataset.kind = kind
+      const tab = el('button', { type: 'button', 'data-kind': kind })
+      tab.addEventListener('click', () => {
+        colsWrap.dataset.show = kind
+        render()
+      })
+      dirTabs.append(tab)
+      cols[kind] = { kind, label, heading, table, empty, col, tab }
       colsWrap.append(col)
     }
 
@@ -156,7 +166,7 @@
         dialogBody,
         el('div', { class: 'fb-dialog-actions' }, resetBtn, doneBtn)))
 
-    section.replaceChildren(head, tools, chips, colsWrap, dialog)
+    section.replaceChildren(head, tools, chips, dirTabs, colsWrap, dialog)
 
     // ---- State helpers ----
     function visibleRows() {
@@ -295,9 +305,18 @@
       for (const c of Object.values(cols)) {
         const key = c.kind === 'arrival' ? 'A' : 'D'
         c.col.hidden = !!dirs && !dirs.has(key) && dirs.size > 0
+        c.tab.hidden = c.col.hidden
         if (!s.data) continue
-        renderColumn(c, shown.filter((f) => f.type === c.kind), { notPosted, narrowed })
+        const colRows = shown.filter((f) => f.type === c.kind)
+        renderColumn(c, colRows, { notPosted, narrowed })
+        c.tab.replaceChildren(iconSvg(c.kind), document.createTextNode(` ${c.label} (${colRows.length})`))
       }
+      // If the Direction filter hid the tab that was showing, switch to the one that's left.
+      if (cols[colsWrap.dataset.show].col.hidden) {
+        const other = Object.values(cols).find((c) => !c.col.hidden)
+        if (other) colsWrap.dataset.show = other.kind
+      }
+      for (const c of Object.values(cols)) c.tab.setAttribute('aria-pressed', String(colsWrap.dataset.show === c.kind))
       clearBtn.hidden = !search.value
       renderChips(rows)
       // The whole day, filtered the same way, for views that also want flights already done.
