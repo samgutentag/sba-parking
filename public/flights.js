@@ -4,7 +4,7 @@
 
 const TIME_ZONE = 'America/Los_Angeles'
 const REFRESH_MS = 60_000
-const sourceLines = [document.getElementById('source-line'), document.getElementById('source-line-mobile')]
+const sourceLines = [document.getElementById('source-line')]
 
 async function getJson(url) {
   const res = await fetch(url, { cache: 'no-store' })

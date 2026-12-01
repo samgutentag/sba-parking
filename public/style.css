@@ -557,9 +557,18 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .sky-view[hidden] { display: none; }
 .sky-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .map-view { position: relative; }
-.map-zoom { display: inline-flex; margin: 0 0 8px; font-size: 12px; }
+.map-canvas { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.map-canvas:active { cursor: grabbing; }
+.map-controls { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.map-controls button {
+  width: 32px; height: 32px; font: inherit; font-size: 17px; line-height: 1; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; box-shadow: var(--shadow);
+}
+.map-controls button:hover:not(:disabled) { background: var(--wash); }
+.map-controls button:disabled { opacity: 0.4; cursor: default; }
+.map-controls button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
 .map-svg { display: block; }
-.map-states { fill: var(--wash); stroke: var(--axis); stroke-width: 0.6; stroke-linejoin: round; }
+.map-states { fill: var(--wash); stroke: var(--axis); stroke-width: 0.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .map-routes polyline { fill: none; stroke: var(--muted); opacity: 0.35; stroke-linecap: round; }
 .map-labels circle { fill: var(--ink-2); }
 .map-labels text, .map-edges text { fill: var(--ink-2); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
@@ -567,3 +576,9 @@ th .key { display: inline-block; width: 12px; height: 2px; background: var(--c);
 .map-home circle { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
 .map-home text { fill: var(--ink); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .map-plane text { font-size: 18px; }
+@media (max-width: 560px) {
+  /* Flights page: status and the parking button share one row under the title. */
+  .head-right { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .head-right .source-line { display: block; text-align: left; font-size: 13px; }
+  .park-btn { flex: none; font-size: 13px; padding: 5px 10px; }
+}
