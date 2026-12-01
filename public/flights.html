@@ -21,14 +21,13 @@
     <div>
       <h1>Santa Barbara Municipal Airport Flight Board</h1>
     </div>
-    <div class="head-right">
-      <p class="source-line" id="source-line" aria-live="polite">Loading…</p>
-      <a class="park-btn" href="/sba-parking/"><span aria-hidden="true">🚗</span> Trying to park?</a>
-    </div>
+    <a class="park-btn park-btn-head" href="/sba-parking/"><span aria-hidden="true">🚗</span> Trying to park?</a>
   </header>
 
   <main>
     <section class="card sky" id="sky" aria-label="Flights in the air" hidden></section>
+    <!-- Phones: the parking link sits between the map and the board, as wide as the cards. -->
+    <a class="park-btn park-btn-wide" href="/sba-parking/"><span aria-hidden="true">🚗</span> Trying to park?</a>
     <section class="card flight-board" id="flights-board" aria-label="Flight board"></section>
   </main>
 
