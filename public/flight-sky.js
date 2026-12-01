@@ -71,7 +71,9 @@
     dayGroup.hidden = !opts.onDay
     const headRight = el('div', 'sky-head-right')
     headRight.append(dayGroup, tabs)
-    head.append(titles, headRight)
+    // No title or flight count: the map speaks for itself. The header only shows up when it
+    // has controls in it (the day toggle or the Map/Timeline tabs).
+    head.append(headRight)
 
     const stage = el('div', 'sky-stage')
     const callout = el('div', 'tl-callout')
@@ -95,6 +97,7 @@
     const s = { models: [], window: null, dayIndex: 0, viewMs: null, playing: false, raf: 0, active: null, tab: 'map' }
     try { s.tab = TIMELINE_ENABLED && localStorage.getItem(TAB_KEY) === 'timeline' ? 'timeline' : 'map' } catch {}
     tabs.hidden = !TIMELINE_ENABLED
+    head.hidden = dayGroup.hidden && tabs.hidden
 
     const viewNow = () => s.viewMs ?? Date.now()
     const inDay = (ms) => !!s.window && ms >= s.window[0] && ms <= s.window[1]
