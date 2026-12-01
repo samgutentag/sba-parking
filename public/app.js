@@ -535,9 +535,12 @@ function setWhen(dayValue, hour) {
   rerenderTiles()
   syncBoardDay()
 }
-// The flight board follows the picked day only; the hour doesn't change it.
+// The flight board follows the picked day only; the hour doesn't change it. The airport posts
+// tomorrow's flights the afternoon before and nothing further out, so days past tomorrow keep
+// showing today's board instead of an empty one.
 function syncBoardDay() {
-  board?.setDay(whenEls.day.value === 'now' ? 0 : Number(whenEls.day.value))
+  const day = whenEls.day.value === 'now' ? 0 : Number(whenEls.day.value)
+  board?.setDay(day <= 1 ? day : 0)
 }
 
 function rerenderTiles() {

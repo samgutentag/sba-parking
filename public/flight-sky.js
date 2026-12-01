@@ -204,7 +204,10 @@
       for (const b of dayGroup.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.day) === s.dayIndex))
       for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tab === s.tab))
       for (const [key, view] of Object.entries(views)) view.el.hidden = key !== s.tab
-      views[s.tab].render(s.models, s.window, stage.clientWidth || 600)
+      // On wide screens the card fills the window (CSS sets --sky-fill), so the map takes the
+      // stage's height instead of picking one from its width.
+      const fill = getComputedStyle(section).getPropertyValue('--sky-fill').trim() === '1'
+      views[s.tab].render(s.models, s.window, stage.clientWidth || 600, fill ? stage.clientHeight : 0)
       position()
     }
 
@@ -256,13 +259,14 @@
     })
     document.addEventListener('click', (ev) => { if (s.active && !callout.contains(ev.target)) hideCallout() })
     let resizeTimer
-    let lastWidth = 0
+    let lastSize = ''
     new ResizeObserver(() => {
       clearTimeout(resizeTimer)
       resizeTimer = setTimeout(() => {
-        if (stage.clientWidth && stage.clientWidth !== lastWidth) {
-          lastWidth = stage.clientWidth
-          if (s.models.length) render()
+        const size = `${stage.clientWidth}x${stage.clientHeight}`
+        if (stage.clientWidth && size !== lastSize) {
+          lastSize = size
+          if (s.window) render()
         }
       }, 120)
     }).observe(stage)

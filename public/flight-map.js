@@ -95,7 +95,8 @@
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1])
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
       const pad = 12
-      s.height = Math.round(Math.max(260, Math.min(520, s.width * 0.72)))
+      // Side-by-side desktop layout hands over the card's height; otherwise size from width.
+      s.height = s.fillHeight > 0 ? Math.round(s.fillHeight) : Math.round(Math.max(260, Math.min(520, s.width * 0.72)))
       const k = Math.min((s.width - pad * 2) / (maxX - minX), (s.height - pad * 2) / (maxY - minY))
       const ox = (s.width - k * (maxX - minX)) / 2 - k * minX
       const oy = (s.height - k * (maxY - minY)) / 2 - k * minY
@@ -375,9 +376,10 @@
       zoomAt(ev.shiftKey ? 1 / 2 : 2, cx, cy)
     })
 
-    function render(models, window, width) {
+    function render(models, window, width, height) {
       s.models = models
       s.width = Math.max(240, width)
+      s.fillHeight = Math.max(0, height ?? 0)
       draw()
     }
 
